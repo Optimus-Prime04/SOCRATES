@@ -31,6 +31,7 @@ import {
 import {
   fetchAuthConfig,
   fetchCurrentSession,
+  getBackendUrl,
   loadPersistedSession,
   persistAuthSession,
   subscribeAuthStream,
@@ -57,9 +58,6 @@ const Scene3DRenderer = dynamic(
     ),
   },
 );
-
-const BACKEND_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://127.0.0.1:8000";
 
 function LabStudioView() {
   const authUser = useStudioStore((s) => s.auth_user);
@@ -125,7 +123,7 @@ function LabStudioView() {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 3500);
-      const res = await fetch(`${BACKEND_URL}/api/modules/remix-theme`, {
+      const res = await fetch(`${getBackendUrl()}/api/modules/remix-theme`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,

@@ -249,3 +249,20 @@ def test_multidomain_photo_to_3d_and_voice_endpoints() -> None:
     sp = client.post("/api/voice/speak", json={"text": "Why does 60 degrees match 30 degrees?"})
     assert sp.status_code == 200
 
+
+def test_vercel_api_entrypoint_exports_fastapi_app() -> None:
+    from pathlib import Path
+    import sys
+
+    root_dir = Path(__file__).resolve().parents[2]
+    if str(root_dir) not in sys.path:
+        sys.path.insert(0, str(root_dir))
+
+    from api.index import app as vercel_app
+
+    vercel_client = TestClient(vercel_app)
+    res = vercel_client.get("/health")
+    assert res.status_code == 200
+    assert res.json()["status"] == "ok"
+
+

@@ -8,6 +8,8 @@
         "supportEmail": "goodaysarecomingsoon@gmail.com",
         "authorizedRedirectUris": [
           "https://socrates-3d-lab-785cf.firebaseapp.com/__/auth/handler",
+          "https://socrates-red.vercel.app/__/auth/handler",
+          "https://socrates-red.vercel.app",
           "http://localhost:3000"
         ]
       }

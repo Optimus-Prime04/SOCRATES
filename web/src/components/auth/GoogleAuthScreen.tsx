@@ -109,8 +109,13 @@ function formatFirebaseError(err: unknown): string {
       return "Enter a valid email address for Firebase sign-in.";
     case "auth/popup-closed-by-user":
       return "Google sign-in popup was closed before finishing.";
-    case "auth/unauthorized-domain":
-      return "Add localhost to Authorized Domains in Firebase Console -> Authentication -> Settings.";
+    case "auth/unauthorized-domain": {
+      const host =
+        typeof window !== "undefined" && window.location.hostname
+          ? window.location.hostname
+          : "this domain";
+      return `Add "${host}" (and "localhost") to Authorized Domains in Firebase Console -> Authentication -> Settings.`;
+    }
     default:
       return err instanceof Error ? err.message : "Authentication failed.";
   }

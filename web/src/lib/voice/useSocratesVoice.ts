@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { runSocratesTurn } from "@/lib/voice/socratesEngine";
 import { buildSocratesSystemPrompt } from "@/lib/voice/socratesPrompt";
 import { dispatchSocratesToolCall } from "@/lib/voice/toolDispatcher";
+import { getBackendUrl } from "@/lib/auth/googleAuth";
 import { useStudioStore } from "@/store/useStudioStore";
 
 interface SpeechRecognitionAlternativeLike {
@@ -71,9 +72,6 @@ function selectPreferredVoice(): SpeechSynthesisVoice | null {
   }
   return voices.find((v) => v.lang.startsWith("en")) ?? voices[0];
 }
-
-const BACKEND_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://127.0.0.1:8000";
 
 export function useSocratesVoice() {
   const voiceMode = useStudioStore((s) => s.voice_mode);
@@ -264,7 +262,7 @@ export function useSocratesVoice() {
         try {
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 2200);
-          const res = await fetch(`${BACKEND_URL}/api/voice/speak`, {
+          const res = await fetch(`${getBackendUrl()}/api/voice/speak`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             signal: controller.signal,
@@ -322,7 +320,7 @@ export function useSocratesVoice() {
     if (typeof window === "undefined" || !navigator.mediaDevices) return false;
     try {
       const state = useStudioStore.getState();
-      const res = await fetch(`${BACKEND_URL}/api/voice/session`, {
+      const res = await fetch(`${getBackendUrl()}/api/voice/session`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -520,7 +518,7 @@ export function useSocratesVoice() {
         try {
           const fd = new FormData();
           fd.append("file", audioBlob, "speech.webm");
-          const res = await fetch(`${BACKEND_URL}/api/voice/transcribe`, {
+          const res = await fetch(`${getBackendUrl()}/api/voice/transcribe`, {
             method: "POST",
             body: fd,
           });

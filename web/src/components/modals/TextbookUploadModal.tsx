@@ -12,16 +12,13 @@ import {
   X,
 } from "lucide-react";
 import { UnifiedModuleSpecSchema } from "@contracts/moduleSpec";
-import { type GradeLevel } from "@/lib/auth/googleAuth";
+import { getBackendUrl, type GradeLevel } from "@/lib/auth/googleAuth";
 import {
   CURRICULUM_MODULES,
   findCurriculumModuleById,
 } from "@/lib/curriculum";
 import { CACHED_DEMO_PRESETS } from "@/lib/presets";
 import { useStudioStore } from "@/store/useStudioStore";
-
-const BACKEND_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://127.0.0.1:8000";
 
 const SAMPLE_EXPERIMENTS = [
   { label: "Optics Refraction", prompt: "Snell law refraction in glass slab" },
@@ -207,7 +204,7 @@ export function TextbookUploadModal({ open, onClose }: TextbookUploadModalProps)
         formData.append("file", file);
       }
 
-      const res = await fetch(`${BACKEND_URL}/api/modules/ingest`, {
+      const res = await fetch(`${getBackendUrl()}/api/modules/ingest`, {
         method: "POST",
         body: formData,
       });

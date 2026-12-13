@@ -3,6 +3,7 @@ import type { SocratesToolCall, UnifiedModuleSpec } from "@contracts/moduleSpec"
 import { selectNextPriorityNode } from "@/lib/graph/dagLayout";
 import { buildSocratesSystemPrompt } from "@/lib/voice/socratesPrompt";
 import { dispatchSocratesToolCalls } from "@/lib/voice/toolDispatcher";
+import { getBackendUrl } from "@/lib/auth/googleAuth";
 import { useStudioStore, type StudioState } from "@/store/useStudioStore";
 
 export interface SocratesTurnResponse {
@@ -16,9 +17,6 @@ export interface StarterChip {
   text: string;
   kind: "misconception" | "teach";
 }
-
-const BACKEND_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://127.0.0.1:8000";
 
 export interface DomainCurriculumRule {
   match: (moduleId: string) => boolean;
@@ -978,7 +976,7 @@ export async function runSocratesTurn(
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
-    const res = await fetch(`${BACKEND_URL}/api/socrates/turn`, {
+    const res = await fetch(`${getBackendUrl()}/api/socrates/turn`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: controller.signal,

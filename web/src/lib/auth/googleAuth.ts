@@ -62,8 +62,22 @@ export interface RealtimeAuthEvent {
 export const GOOGLE_CLIENT_ID =
   process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "";
 
-export const BACKEND_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL?.trim() ?? "http://127.0.0.1:8000";
+export function getBackendUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_BACKEND_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  if (typeof window === "undefined") {
+    return "http://127.0.0.1:8000";
+  }
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1") {
+    return "http://127.0.0.1:8000";
+  }
+  return "";
+}
+
+export const BACKEND_URL = getBackendUrl();
 
 const STORAGE_SESSION_KEY = "socrates_auth_session_v2";
 const BROADCAST_CHANNEL_NAME = "socrates_auth_sync_v1";
@@ -144,7 +158,7 @@ async function parseErrorDetail(res: Response, fallback: string): Promise<string
 
 export async function fetchAuthConfig(): Promise<AuthConfig> {
   try {
-    const res = await fetch(`${BACKEND_URL}/api/auth/config`, {
+    const res = await fetch(`${getBackendUrl()}/api/auth/config`, {
       cache: "no-store",
     });
     if (res.ok) {
@@ -179,7 +193,7 @@ export async function fetchAuthConfig(): Promise<AuthConfig> {
 export async function checkAuthIdentifier(
   identifier: string,
 ): Promise<IdentifierCheckResult> {
-  const res = await fetch(`${BACKEND_URL}/api/auth/check-identifier`, {
+  const res = await fetch(`${getBackendUrl()}/api/auth/check-identifier`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ identifier }),
@@ -196,7 +210,7 @@ export async function registerWithCredentials(input: {
   password: string;
   grade?: GradeLevel | null;
 }): Promise<AuthSession> {
-  const res = await fetch(`${BACKEND_URL}/api/auth/register`, {
+  const res = await fetch(`${getBackendUrl()}/api/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -213,7 +227,7 @@ export async function loginWithCredentials(input: {
   identifier: string;
   password: string;
 }): Promise<AuthSession> {
-  const res = await fetch(`${BACKEND_URL}/api/auth/login`, {
+  const res = await fetch(`${getBackendUrl()}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -230,7 +244,7 @@ export async function verifyGoogleCredential(input: {
   id_token?: string;
   access_token?: string;
 }): Promise<AuthSession> {
-  const res = await fetch(`${BACKEND_URL}/api/auth/google`, {
+  const res = await fetch(`${getBackendUrl()}/api/auth/google`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -246,7 +260,7 @@ export async function verifyGoogleCredential(input: {
 export async function syncFirebaseTokenWithBackend(
   id_token: string,
 ): Promise<AuthSession> {
-  const res = await fetch(`${BACKEND_URL}/api/auth/firebase`, {
+  const res = await fetch(`${getBackendUrl()}/api/auth/firebase`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ id_token }),
@@ -264,7 +278,7 @@ export async function syncFirebaseTokenWithBackend(
 export async function fetchCurrentSession(
   token: string,
 ): Promise<Omit<AuthSession, "access_token"> | null> {
-  const res = await fetch(`${BACKEND_URL}/api/auth/me`, {
+  const res = await fetch(`${getBackendUrl()}/api/auth/me`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
@@ -279,7 +293,7 @@ export async function syncGradePreference(
   token: string,
   grade: GradeLevel,
 ): Promise<void> {
-  const res = await fetch(`${BACKEND_URL}/api/auth/profile`, {
+  const res = await fetch(`${getBackendUrl()}/api/auth/profile`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -301,7 +315,7 @@ export async function syncNodeProgress(
     evidence_quote?: string | null;
   },
 ): Promise<AuthProgressMap | null> {
-  const res = await fetch(`${BACKEND_URL}/api/auth/progress`, {
+  const res = await fetch(`${getBackendUrl()}/api/auth/progress`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -320,7 +334,7 @@ export async function logoutSession(token: string | null): Promise<void> {
   broadcastAuthSync({ event: "signed_out" });
   if (!token) return;
   try {
-    await fetch(`${BACKEND_URL}/api/auth/logout`, {
+    await fetch(`${getBackendUrl()}/api/auth/logout`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -352,7 +366,7 @@ export function subscribeAuthStream(
 
   if (typeof EventSource !== "undefined" && token) {
     try {
-      const url = `${BACKEND_URL}/api/auth/stream?token=${encodeURIComponent(token)}`;
+      const url = `${getBackendUrl()}/api/auth/stream?token=${encodeURIComponent(token)}`;
       eventSource = new EventSource(url);
       eventSource.onopen = () => onStatusChange?.(true);
       eventSource.onerror = () => onStatusChange?.(false);

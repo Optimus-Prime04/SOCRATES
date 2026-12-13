@@ -88,12 +88,21 @@ class AuthStore:
     """SQLite-backed user accounts, salted passwords, signed tokens, and progress."""
 
     def __init__(self, db_path: Path | None = None) -> None:
+        is_serverless = bool(
+            os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME")
+        )
         default_path = (
-            Path(__file__).resolve().parents[1] / "data" / "socrates_auth.db"
+            Path("/tmp/socrates_data/socrates_auth.db")
+            if is_serverless
+            else Path(__file__).resolve().parents[1] / "data" / "socrates_auth.db"
         )
         env_path = os.getenv("SOCRATES_DB_PATH")
         self.db_path = db_path or (Path(env_path) if env_path else default_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            self.db_path = Path("/tmp/socrates_data/socrates_auth.db")
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._secret = self._load_or_create_secret()
         self._init_schema()
@@ -107,6 +116,10 @@ class AuthStore:
         env_secret = os.getenv("SOCRATES_AUTH_SECRET")
         if env_secret:
             return env_secret.encode("utf-8")
+        if os.getenv("VERCEL"):
+            fb_key = os.getenv("FIREBASE_API_KEY") or os.getenv("NEXT_PUBLIC_FIREBASE_API_KEY")
+            if fb_key:
+                return hashlib.sha256(f"{fb_key}:socrates-vercel".encode("utf-8")).digest()
         secret_file = self.db_path.parent / ".auth_secret"
         if secret_file.exists():
             return secret_file.read_text(encoding="utf-8").strip().encode("utf-8")

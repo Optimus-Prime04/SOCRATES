@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { UnifiedModuleSpecSchema } from "@contracts/moduleSpec";
-import { BACKEND_URL, type GradeLevel } from "@/lib/auth/googleAuth";
+import { getBackendUrl, type GradeLevel } from "@/lib/auth/googleAuth";
 import type {
   CurriculumSubjectFilter,
   GradeModuleCard,
@@ -151,7 +151,7 @@ export function MasteryDonutSection({
     if (!cleaned) return;
     setSolvingDoubt(true);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/modules/ingest-json`, {
+      const res = await fetch(`${getBackendUrl()}/api/modules/ingest-json`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

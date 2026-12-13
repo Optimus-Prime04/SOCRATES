@@ -410,7 +410,9 @@ async def auth_stream_endpoint(
                     "progress": session["progress"],
                 }
             )
-            yield f"event: connected\ndata: {initial}\n\n"
+            yield f"retry: 15000\nevent: connected\ndata: {initial}\n\n"
+            if os.getenv("VERCEL"):
+                return
             while True:
                 if await request.is_disconnected():
                     break

@@ -13,10 +13,8 @@ import {
   safeEvalNumber,
   sampleParametricCurve,
 } from "@/lib/math/evalMath";
+import { getBackendUrl } from "@/lib/auth/googleAuth";
 import { useStudioStore } from "@/store/useStudioStore";
-
-const BACKEND_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://127.0.0.1:8000";
 
 const MAX_REPAIR_ATTEMPTS = 2;
 
@@ -503,7 +501,7 @@ export function LabSandbox() {
       setHealingBadge(true);
 
       try {
-        const res = await fetch(`${BACKEND_URL}/api/modules/repair`, {
+        const res = await fetch(`${getBackendUrl()}/api/modules/repair`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
