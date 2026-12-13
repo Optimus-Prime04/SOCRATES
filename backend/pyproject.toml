@@ -1,0 +1,29 @@
+[project]
+name = "socrates-3d-lab-backend"
+version = "0.1.0"
+description = "Backend verification, multimodal ingestion, and voice session API for Socrates 3D Lab"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+    "pydantic>=2.14.0",
+    "sympy>=1.13.3",
+    "langgraph>=0.3.0",
+    "langchain-core>=0.3.0",
+    "httpx>=0.28.0",
+    "python-dotenv>=1.0.1",
+    "python-multipart>=0.0.20",
+    "pillow>=11.0.0",
+    "google-auth>=2.63.5",
+    "requests>=2.34.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["..", "."]
+testpaths = ["tests"]

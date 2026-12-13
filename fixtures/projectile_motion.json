@@ -1,0 +1,441 @@
+{
+  "module_id": "projectile_motion_3d",
+  "title": "3D Projectile Motion & Ballistic Decomposition",
+  "subject": "Physics / Classical Mechanics",
+  "visual_mode": "3d_diagram",
+  "theme_palette": {
+    "accent_primary": "#06B6D4",
+    "accent_secondary": "#6366F1",
+    "emissive_glow": "#22D3EE",
+    "scene_bg_tint": "#071324",
+    "palette_rationale": "Electric cyan and deep indigo evoke ballistic vector kinematics over a precision aerospace dark canvas."
+  },
+  "concept_graph": {
+    "nodes": [
+      {
+        "id": "velocity_decomposition",
+        "label": "Velocity Vector Decomposition",
+        "summary": "Initial launch velocity splits into independent horizontal vx = v0*cos(theta) and vertical vy0 = v0*sin(theta) components.",
+        "status": "untested",
+        "linked_vars": ["v0", "theta_deg"],
+        "linked_3d_part_ids": ["launcher_barrel", "vec_vx", "vec_vy"],
+        "common_misconceptions": [
+          "Assuming speed alone determines height without projecting onto sin(theta)",
+          "Treating vx and vy as coupled rather than orthogonal components"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      },
+      {
+        "id": "constant_vx",
+        "label": "Zero Horizontal Acceleration",
+        "summary": "Without air drag, horizontal acceleration ax = 0, so vx stays constant throughout the entire trajectory.",
+        "status": "untested",
+        "linked_vars": ["v0", "theta_deg"],
+        "linked_3d_part_ids": ["vec_vx", "projectile_sphere"],
+        "common_misconceptions": [
+          "Thinking horizontal velocity drops to zero at the apex",
+          "Believing launch force continues pushing the projectile forward mid-flight"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      },
+      {
+        "id": "gravity_time_of_flight",
+        "label": "Vertical Gravity & Time of Flight",
+        "summary": "Constant downward gravity g decelerates vy to zero at the apex and sets total flight duration T = 2*v0*sin(theta)/g.",
+        "status": "untested",
+        "linked_vars": ["theta_deg", "g"],
+        "linked_3d_part_ids": ["vec_gravity", "apex_callout"],
+        "common_misconceptions": [
+          "Claiming velocity at peak height is completely zero (forgetting vx != 0)",
+          "Assuming steeper angles always win because hang time is longer"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      },
+      {
+        "id": "range_symmetry",
+        "label": "Range-Angle Tradeoff & 45° Peak",
+        "summary": "Range R = vx * T = (v0^2 * sin(2*theta))/g balances horizontal speed against flight time, peaking at 45° and matching complementary angles (30° and 60°).",
+        "status": "untested",
+        "linked_vars": ["theta_deg", "v0", "g"],
+        "linked_3d_part_ids": ["trajectory_curve", "target_ring", "range_callout"],
+        "common_misconceptions": [
+          "60 degrees goes farther than 30 degrees because it stays in the air longer",
+          "Increasing angle always increases horizontal distance"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      },
+      {
+        "id": "parabolic_trajectory",
+        "label": "3D Parabolic Trajectory",
+        "summary": "Combining uniform horizontal motion x(t) with uniformly accelerated vertical motion y(t) produces a symmetric parabolic arc.",
+        "status": "untested",
+        "linked_vars": ["v0", "theta_deg", "g"],
+        "linked_3d_part_ids": ["trajectory_curve", "projectile_sphere"],
+        "common_misconceptions": [
+          "Expecting a straight-line ascent followed by a sharp vertical drop"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_decomp_vx",
+        "source": "velocity_decomposition",
+        "target": "constant_vx",
+        "relation": "establishes"
+      },
+      {
+        "id": "e_decomp_tof",
+        "source": "velocity_decomposition",
+        "target": "gravity_time_of_flight",
+        "relation": "sets_initial_vy"
+      },
+      {
+        "id": "e_vx_range",
+        "source": "constant_vx",
+        "target": "range_symmetry",
+        "relation": "multiplies_with_T"
+      },
+      {
+        "id": "e_tof_range",
+        "source": "gravity_time_of_flight",
+        "target": "range_symmetry",
+        "relation": "governs_hang_time"
+      },
+      {
+        "id": "e_range_parabola",
+        "source": "range_symmetry",
+        "target": "parabolic_trajectory",
+        "relation": "defines_endpoint"
+      }
+    ]
+  },
+  "source_equations": [
+    {
+      "id": "eq_vx",
+      "label": "Horizontal Speed",
+      "latex": "v_x = v_0 \\cos(\\theta)",
+      "expr": "v0 * cos(theta_deg * pi / 180)",
+      "output_var": "v_x",
+      "output_unit": "m/s"
+    },
+    {
+      "id": "eq_vy0",
+      "label": "Initial Vertical Speed",
+      "latex": "v_{y0} = v_0 \\sin(\\theta)",
+      "expr": "v0 * sin(theta_deg * pi / 180)",
+      "output_var": "v_y0",
+      "output_unit": "m/s"
+    },
+    {
+      "id": "eq_tflight",
+      "label": "Time of Flight",
+      "latex": "T = \\frac{2 v_0 \\sin(\\theta)}{g}",
+      "expr": "2 * v0 * sin(theta_deg * pi / 180) / g",
+      "output_var": "T",
+      "output_unit": "s"
+    },
+    {
+      "id": "eq_hmax",
+      "label": "Max Altitude",
+      "latex": "H_{\\max} = \\frac{(v_0 \\sin\\theta)^2}{2g}",
+      "expr": "(v0 * sin(theta_deg * pi / 180))^2 / (2 * g)",
+      "output_var": "H_max",
+      "output_unit": "m"
+    },
+    {
+      "id": "eq_range",
+      "label": "Horizontal Range",
+      "latex": "R = \\frac{v_0^2 \\sin(2\\theta)}{g}",
+      "expr": "v0^2 * sin(2 * theta_deg * pi / 180) / g",
+      "output_var": "R",
+      "output_unit": "m"
+    }
+  ],
+  "variables": [
+    {
+      "id": "v0",
+      "label": "Launch Speed",
+      "symbol": "v₀",
+      "unit": "m/s",
+      "min": 8,
+      "max": 35,
+      "step": 1,
+      "default": 22
+    },
+    {
+      "id": "theta_deg",
+      "label": "Launch Angle",
+      "symbol": "θ",
+      "unit": "°",
+      "min": 10,
+      "max": 80,
+      "step": 1,
+      "default": 45
+    },
+    {
+      "id": "g",
+      "label": "Gravity",
+      "symbol": "g",
+      "unit": "m/s²",
+      "min": 1.6,
+      "max": 20,
+      "step": 0.2,
+      "default": 9.8
+    }
+  ],
+  "scene_3d_spec": {
+    "camera_presets": {
+      "isometric": {
+        "position": [6.2, 5.0, 10.8],
+        "target": [-0.5, 1.3, 0],
+        "fov": 45
+      },
+      "side": {
+        "position": [-0.5, 2.2, 12.2],
+        "target": [-0.5, 1.3, 0],
+        "fov": 42
+      },
+      "top": {
+        "position": [-0.5, 12.4, 0.01],
+        "target": [-0.5, 0, 0],
+        "fov": 45
+      },
+      "launcher_closeup": {
+        "position": [-2.2, 2.2, 4.2],
+        "target": [-4.2, 0.7, 0],
+        "fov": 40
+      }
+    },
+    "default_camera_preset": "isometric",
+    "lighting": {
+      "ambient_intensity": 0.6,
+      "key_light_position": [6, 10, 6],
+      "key_light_intensity": 2.1,
+      "rim_light_color": "#22D3EE"
+    },
+    "parts": [
+      {
+        "id": "launch_pedestal",
+        "label": "Launch Pedestal",
+        "shape": "cylinder",
+        "position": [-4.5, 0.25, 0],
+        "position_expr": null,
+        "rotation": [0, 0, 0],
+        "rotation_expr": null,
+        "scale": [0.55, 0.5, 0.55],
+        "scale_expr": null,
+        "color": "#1E293B",
+        "opacity": 1,
+        "metalness": 0.7,
+        "roughness": 0.3,
+        "wireframe": false,
+        "cutaway_supported": true,
+        "explode_offset": [0, -0.5, 0],
+        "emissive": null,
+        "linked_var": null
+      },
+      {
+        "id": "launcher_barrel",
+        "label": "Gimballed Launcher Barrel",
+        "shape": "cylinder",
+        "position": [-4.5, 0.55, 0],
+        "position_expr": null,
+        "rotation": [0, 0, -0.785],
+        "rotation_expr": ["0", "0", "(theta_deg * pi / 180) - (pi / 2)"],
+        "scale": [0.16, 1.1, 0.16],
+        "scale_expr": null,
+        "color": "#06B6D4",
+        "opacity": 0.92,
+        "metalness": 0.65,
+        "roughness": 0.22,
+        "wireframe": false,
+        "cutaway_supported": true,
+        "explode_offset": [-0.6, 0.4, 0.4],
+        "emissive": "#0891B2",
+        "linked_var": "theta_deg"
+      },
+      {
+        "id": "projectile_sphere",
+        "label": "Test Projectile",
+        "shape": "sphere",
+        "position": [-4.5, 0.55, 0],
+        "position_expr": [
+          "-4.5 + 0.14 * (v0 * cos(theta_deg * pi / 180) * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g))",
+          "0.55 + 0.14 * (v0 * sin(theta_deg * pi / 180) * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g) - 0.5 * g * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g)^2)",
+          "0"
+        ],
+        "rotation": [0, 0, 0],
+        "rotation_expr": null,
+        "scale": [0.24, 0.24, 0.24],
+        "scale_expr": null,
+        "color": "#F8FAFC",
+        "opacity": 1,
+        "metalness": 0.4,
+        "roughness": 0.15,
+        "wireframe": false,
+        "cutaway_supported": false,
+        "explode_offset": [0, 0.8, 0],
+        "emissive": "#22D3EE",
+        "linked_var": "v0"
+      },
+      {
+        "id": "target_ring",
+        "label": "Predicted Landing Ring",
+        "shape": "torus",
+        "position": [2.4, 0.06, 0],
+        "position_expr": [
+          "-4.5 + 0.14 * (v0^2 * sin(2 * theta_deg * pi / 180) / g)",
+          "0.06",
+          "0"
+        ],
+        "rotation": [1.5708, 0, 0],
+        "rotation_expr": null,
+        "scale": [0.42, 0.42, 0.14],
+        "scale_expr": null,
+        "color": "#6366F1",
+        "opacity": 0.95,
+        "metalness": 0.5,
+        "roughness": 0.25,
+        "wireframe": false,
+        "cutaway_supported": false,
+        "explode_offset": [0.5, 0, 0],
+        "emissive": "#4F46E5",
+        "linked_var": "theta_deg"
+      }
+    ],
+    "vector_arrows": [
+      {
+        "id": "vec_vx",
+        "label": "vx",
+        "origin_expr": [
+          "-4.5 + 0.14 * (v0 * cos(theta_deg * pi / 180) * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g))",
+          "0.55 + 0.14 * (v0 * sin(theta_deg * pi / 180) * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g) - 0.5 * g * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g)^2)",
+          "0"
+        ],
+        "direction_expr": [
+          "v0 * cos(theta_deg * pi / 180)",
+          "0",
+          "0"
+        ],
+        "scale_factor": 0.08,
+        "color": "#22D3EE",
+        "linked_var": "v0"
+      },
+      {
+        "id": "vec_vy",
+        "label": "vy",
+        "origin_expr": [
+          "-4.5 + 0.14 * (v0 * cos(theta_deg * pi / 180) * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g))",
+          "0.55 + 0.14 * (v0 * sin(theta_deg * pi / 180) * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g) - 0.5 * g * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g)^2)",
+          "0"
+        ],
+        "direction_expr": [
+          "0",
+          "v0 * sin(theta_deg * pi / 180) - g * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g)",
+          "0"
+        ],
+        "scale_factor": 0.08,
+        "color": "#818CF8",
+        "linked_var": "theta_deg"
+      },
+      {
+        "id": "vec_gravity",
+        "label": "g",
+        "origin_expr": [
+          "-4.5 + 0.14 * (v0^2 * sin(2 * theta_deg * pi / 180) / (2 * g)) + 0.9",
+          "0.55 + 0.14 * ((v0 * sin(theta_deg * pi / 180))^2 / (2 * g)) + 1.4",
+          "0"
+        ],
+        "direction_expr": ["0", "-g", "0"],
+        "scale_factor": 0.09,
+        "color": "#F59E0B",
+        "linked_var": "g"
+      }
+    ],
+    "parametric_curves": [
+      {
+        "id": "trajectory_curve",
+        "label": "Parabolic Arc",
+        "t_min_expr": "0",
+        "t_max_expr": "2 * v0 * sin(theta_deg * pi / 180) / g",
+        "samples": 80,
+        "x_expr": "-4.5 + 0.14 * (v0 * cos(theta_deg * pi / 180) * t)",
+        "y_expr": "0.55 + 0.14 * (v0 * sin(theta_deg * pi / 180) * t - 0.5 * g * t^2)",
+        "z_expr": "0",
+        "color": "#06B6D4",
+        "line_width": 3,
+        "marker_sphere": false,
+        "marker_color": "#22D3EE"
+      }
+    ],
+    "callout_labels": [
+      {
+        "id": "apex_callout",
+        "text": "Apex H_max",
+        "value_expr": "(v0 * sin(theta_deg * pi / 180))^2 / (2 * g)",
+        "unit": "m",
+        "position_expr": [
+          "-4.5 + 0.14 * (v0^2 * sin(2 * theta_deg * pi / 180) / (2 * g)) - 0.9",
+          "1.15 + 0.14 * ((v0 * sin(theta_deg * pi / 180))^2 / (2 * g))",
+          "0"
+        ],
+        "part_id": "trajectory_curve",
+        "accent_color": "#22D3EE"
+      },
+      {
+        "id": "range_callout",
+        "text": "Range R",
+        "value_expr": "v0^2 * sin(2 * theta_deg * pi / 180) / g",
+        "unit": "m",
+        "position_expr": [
+          "-4.5 + 0.14 * (v0^2 * sin(2 * theta_deg * pi / 180) / g)",
+          "0.85",
+          "0"
+        ],
+        "part_id": "target_ring",
+        "accent_color": "#6366F1"
+      }
+    ]
+  },
+  "prediction_missions": [
+    {
+      "id": "mission_complementary_angles",
+      "prompt": "With launch speed fixed at 22 m/s, how does launching at 60° compare in horizontal range to launching at 30°?",
+      "choices": [
+        "60° travels farther because it stays in the air longer",
+        "30° travels farther because its horizontal speed is higher",
+        "Both 30° and 60° land at the exact same horizontal range",
+        "60° doubles the horizontal range of 30°"
+      ],
+      "correct_choice_index": 2,
+      "explanation": "Complementary angles (30° and 60°) satisfy sin(2*30°) = sin(60°) = sin(120°) = sin(2*60°). Because 60° trades horizontal speed vx for longer flight time T, the product R = vx * T stays identical.",
+      "target_node_id": "range_symmetry",
+      "starting_params": { "v0": 22, "theta_deg": 30, "g": 9.8 },
+      "reveal_params": { "v0": 22, "theta_deg": 60, "g": 9.8 }
+    },
+    {
+      "id": "mission_apex_velocity",
+      "prompt": "At the exact peak (apex) of a 45° launch, what is the projectile's total speed?",
+      "choices": [
+        "Zero — the projectile pauses completely in mid-air",
+        "Equal to its constant horizontal component vx = v0 * cos(45°)",
+        "Equal to its initial launch speed v0",
+        "Equal to downward gravity g"
+      ],
+      "correct_choice_index": 1,
+      "explanation": "Only the vertical component vy reaches zero at the apex. With zero air resistance, vx = v0*cos(theta) remains constant throughout flight.",
+      "target_node_id": "constant_vx",
+      "starting_params": { "v0": 22, "theta_deg": 45, "g": 9.8 },
+      "reveal_params": { "v0": 22, "theta_deg": 45, "g": 9.8 }
+    }
+  ],
+  "source_excerpt": "Chapter 3.4: Projectile Motion — A projectile launched at speed v₀ and angle θ decomposes into independent horizontal motion x(t) = (v₀ cos θ)t and vertical motion y(t) = (v₀ sin θ)t − ½gt². On level ground, horizontal range R = v₀² sin(2θ)/g peaks at θ = 45° and matches across complementary pairs θ and 90° − θ.",
+  "source_image_url": null,
+  "custom_lab_code": null
+}

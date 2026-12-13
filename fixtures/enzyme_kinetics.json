@@ -1,0 +1,344 @@
+{
+  "module_id": "enzyme_kinetics_3d",
+  "title": "3D Enzyme Active-Site Kinetics",
+  "subject": "Biology / Biochemistry",
+  "visual_mode": "3d_diagram",
+  "theme_palette": {
+    "accent_primary": "#14B8A6",
+    "accent_secondary": "#A855F7",
+    "emissive_glow": "#2DD4BF",
+    "scene_bg_tint": "#06181A",
+    "palette_rationale": "Bio-teal and catalytic violet distinguish substrate binding pockets from competitive inhibitor dynamics."
+  },
+  "concept_graph": {
+    "nodes": [
+      {
+        "id": "active_site_binding",
+        "label": "Active-Site Complex (ES)",
+        "summary": "Substrate [S] binds reversibly into the enzyme pocket with affinity governed by Michaelis constant Km.",
+        "status": "untested",
+        "linked_vars": ["S_mM", "Km"],
+        "linked_3d_part_ids": ["active_site_pocket", "substrate_ligand"],
+        "common_misconceptions": [
+          "Confusing lower Km with weaker substrate binding (lower Km actually means tighter affinity)",
+          "Assuming enzymes are consumed permanently in catalysis"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      },
+      {
+        "id": "michaelis_saturation",
+        "label": "Vmax Active-Site Saturation",
+        "summary": "At high [S] >> Km, nearly all active sites are occupied, so reaction velocity plateaus asymptotically toward Vmax.",
+        "status": "untested",
+        "linked_vars": ["S_mM", "Vmax"],
+        "linked_3d_part_ids": ["mm_curve", "vec_catalytic_flux"],
+        "common_misconceptions": [
+          "Thinking adding more substrate increases reaction velocity linearly forever"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      },
+      {
+        "id": "competitive_inhibition",
+        "label": "Competitive Inhibition (Km_app)",
+        "summary": "A competitive inhibitor [I] competes for the same active site, raising apparent Km_app = Km*(1 + [I]/Ki) without lowering Vmax.",
+        "status": "untested",
+        "linked_vars": ["I_mM", "Ki", "S_mM"],
+        "linked_3d_part_ids": ["inhibitor_ligand", "active_site_pocket", "km_callout"],
+        "common_misconceptions": [
+          "Claiming a competitive inhibitor permanently lowers Vmax even at saturating [S]"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_bind_sat",
+        "source": "active_site_binding",
+        "target": "michaelis_saturation",
+        "relation": "saturates_at_high_S"
+      },
+      {
+        "id": "e_bind_inhib",
+        "source": "active_site_binding",
+        "target": "competitive_inhibition",
+        "relation": "competes_for_pocket"
+      }
+    ]
+  },
+  "source_equations": [
+    {
+      "id": "eq_km_app",
+      "label": "Apparent Km",
+      "latex": "K_m^{\\text{app}} = K_m \\left(1 + \\frac{[I]}{K_i}\\right)",
+      "expr": "Km * (1 + I_mM / Ki)",
+      "output_var": "Km_app",
+      "output_unit": "mM"
+    },
+    {
+      "id": "eq_vel",
+      "label": "Reaction Velocity",
+      "latex": "v_0 = \\frac{V_{\\max} [S]}{K_m^{\\text{app}} + [S]}",
+      "expr": "(Vmax * S_mM) / (Km * (1 + I_mM / Ki) + S_mM)",
+      "output_var": "v0_rate",
+      "output_unit": "µM/s"
+    },
+    {
+      "id": "eq_occ",
+      "label": "Pocket Occupancy",
+      "latex": "\\theta = \\frac{100 [S]}{K_m^{\\text{app}} + [S]}",
+      "expr": "100 * S_mM / (Km * (1 + I_mM / Ki) + S_mM)",
+      "output_var": "occupancy_pct",
+      "output_unit": "%"
+    }
+  ],
+  "variables": [
+    {
+      "id": "S_mM",
+      "label": "Substrate [S]",
+      "symbol": "[S]",
+      "unit": "mM",
+      "min": 0.5,
+      "max": 40,
+      "step": 0.5,
+      "default": 8
+    },
+    {
+      "id": "Vmax",
+      "label": "Max Rate Vmax",
+      "symbol": "Vmax",
+      "unit": "µM/s",
+      "min": 10,
+      "max": 100,
+      "step": 2,
+      "default": 60
+    },
+    {
+      "id": "Km",
+      "label": "Michaelis Km",
+      "symbol": "Km",
+      "unit": "mM",
+      "min": 1,
+      "max": 20,
+      "step": 0.5,
+      "default": 5
+    },
+    {
+      "id": "I_mM",
+      "label": "Inhibitor [I]",
+      "symbol": "[I]",
+      "unit": "mM",
+      "min": 0,
+      "max": 20,
+      "step": 0.5,
+      "default": 0
+    },
+    {
+      "id": "Ki",
+      "label": "Inhibitor Ki",
+      "symbol": "Ki",
+      "unit": "mM",
+      "min": 1,
+      "max": 15,
+      "step": 0.5,
+      "default": 4
+    }
+  ],
+  "scene_3d_spec": {
+    "camera_presets": {
+      "isometric": {
+        "position": [5.5, 4.6, 10.6],
+        "target": [0.7, 1.35, 0],
+        "fov": 45
+      },
+      "side": {
+        "position": [0.7, 1.8, 11.4],
+        "target": [0.7, 1.35, 0],
+        "fov": 42
+      },
+      "top": {
+        "position": [0.7, 11.2, 0.01],
+        "target": [0.7, 1.0, 0],
+        "fov": 45
+      }
+    },
+    "default_camera_preset": "isometric",
+    "lighting": {
+      "ambient_intensity": 0.7,
+      "key_light_position": [6, 10, 6],
+      "key_light_intensity": 2.0,
+      "rim_light_color": "#A855F7"
+    },
+    "parts": [
+      {
+        "id": "enzyme_shell_lower",
+        "label": "Enzyme Domain B",
+        "shape": "sphere",
+        "position": [-2.0, 1.1, 0],
+        "position_expr": null,
+        "rotation": [0, 0, 0],
+        "rotation_expr": null,
+        "scale": [1.35, 0.8, 1.25],
+        "scale_expr": null,
+        "color": "#0F766E",
+        "opacity": 0.88,
+        "metalness": 0.25,
+        "roughness": 0.45,
+        "wireframe": false,
+        "cutaway_supported": true,
+        "explode_offset": [0, -0.7, 0],
+        "emissive": "#115E59",
+        "linked_var": null
+      },
+      {
+        "id": "enzyme_shell_upper",
+        "label": "Enzyme Catalytic Lid",
+        "shape": "sphere",
+        "position": [-2.2, 2.3, 0],
+        "position_expr": null,
+        "rotation": [0, 0, 0],
+        "rotation_expr": null,
+        "scale": [1.15, 0.65, 1.1],
+        "scale_expr": null,
+        "color": "#14B8A6",
+        "opacity": 0.82,
+        "metalness": 0.25,
+        "roughness": 0.35,
+        "wireframe": false,
+        "cutaway_supported": true,
+        "explode_offset": [0, 0.85, 0],
+        "emissive": "#0D9488",
+        "linked_var": "Vmax"
+      },
+      {
+        "id": "active_site_pocket",
+        "label": "Active-Site Catalytic Ring",
+        "shape": "torus",
+        "position": [-1.2, 1.65, 0],
+        "position_expr": null,
+        "rotation": [0, 1.5708, 0],
+        "rotation_expr": null,
+        "scale": [0.52, 0.52, 0.25],
+        "scale_expr": null,
+        "color": "#2DD4BF",
+        "opacity": 0.96,
+        "metalness": 0.5,
+        "roughness": 0.2,
+        "wireframe": false,
+        "cutaway_supported": false,
+        "explode_offset": [0.5, 0, 0],
+        "emissive": "#14B8A6",
+        "linked_var": "Km"
+      },
+      {
+        "id": "substrate_ligand",
+        "label": "Substrate Molecule [S]",
+        "shape": "sphere",
+        "position": [-0.1, 1.65, 0],
+        "position_expr": ["-0.3 - 0.85 * sin(progress * pi)", "1.65", "0"],
+        "rotation": [0, 0, 0],
+        "rotation_expr": null,
+        "scale": [0.3, 0.3, 0.3],
+        "scale_expr": ["0.2 + 0.005 * S_mM", "0.2 + 0.005 * S_mM", "0.2 + 0.005 * S_mM"],
+        "color": "#2DD4BF",
+        "opacity": 0.98,
+        "metalness": 0.35,
+        "roughness": 0.2,
+        "wireframe": false,
+        "cutaway_supported": false,
+        "explode_offset": [0.9, 0, 0],
+        "emissive": "#14B8A6",
+        "linked_var": "S_mM"
+      },
+      {
+        "id": "inhibitor_ligand",
+        "label": "Competitive Inhibitor [I]",
+        "shape": "cone",
+        "position": [-0.4, 2.3, 0.6],
+        "position_expr": ["-0.9 + 0.5 * cos(progress * pi)", "1.65 + 0.55 * abs(cos(progress * pi))", "0.45"],
+        "rotation": [0, 0, 1.5708],
+        "rotation_expr": null,
+        "scale": [0.24, 0.44, 0.24],
+        "scale_expr": ["0.05 + 0.015 * I_mM", "0.08 + 0.025 * I_mM", "0.05 + 0.015 * I_mM"],
+        "color": "#A855F7",
+        "opacity": 0.95,
+        "metalness": 0.45,
+        "roughness": 0.25,
+        "wireframe": false,
+        "cutaway_supported": false,
+        "explode_offset": [0.8, 0.6, 0.5],
+        "emissive": "#9333EA",
+        "linked_var": "I_mM"
+      }
+    ],
+    "vector_arrows": [
+      {
+        "id": "vec_catalytic_flux",
+        "label": "Flux v0",
+        "origin_expr": ["-1.2", "0.35", "0"],
+        "direction_expr": ["(Vmax * S_mM) / (Km * (1 + I_mM / Ki) + S_mM)", "0", "0"],
+        "scale_factor": 0.032,
+        "color": "#2DD4BF",
+        "linked_var": "S_mM"
+      }
+    ],
+    "parametric_curves": [
+      {
+        "id": "mm_curve",
+        "label": "Michaelis-Menten Curve",
+        "t_min_expr": "0",
+        "t_max_expr": "40",
+        "samples": 70,
+        "x_expr": "0.6 + (t / 40) * 4.2",
+        "y_expr": "0.35 + 2.4 * (((Vmax * t) / (Km * (1 + I_mM / Ki) + t)) / 100)",
+        "z_expr": "0",
+        "color": "#14B8A6",
+        "line_width": 3,
+        "marker_sphere": true,
+        "marker_color": "#A855F7"
+      }
+    ],
+    "callout_labels": [
+      {
+        "id": "km_callout",
+        "text": "Km_app",
+        "value_expr": "Km * (1 + I_mM / Ki)",
+        "unit": "mM",
+        "position_expr": ["0.9", "2.65", "0"],
+        "part_id": "active_site_pocket",
+        "accent_color": "#A855F7"
+      },
+      {
+        "id": "rate_callout",
+        "text": "Rate v0",
+        "value_expr": "(Vmax * S_mM) / (Km * (1 + I_mM / Ki) + S_mM)",
+        "unit": "µM/s",
+        "position_expr": ["2.75", "1.95", "0"],
+        "part_id": "mm_curve",
+        "accent_color": "#2DD4BF"
+      }
+    ]
+  },
+  "prediction_missions": [
+    {
+      "id": "mission_competitive_vmax",
+      "prompt": "When a competitive inhibitor [I] is added to the reaction, can adding excess substrate [S] still recover Vmax?",
+      "choices": [
+        "No — Vmax is permanently reduced even at infinite [S]",
+        "Yes — high [S] outcompetes [I] for the active site, so Vmax is unchanged while Km_app increases",
+        "No — [I] permanently destroys the enzyme active site",
+        "Yes — [I] lowers Km_app so the reaction speeds up"
+      ],
+      "correct_choice_index": 1,
+      "explanation": "Competitive inhibitors bind the same pocket reversibly, increasing apparent Km_app = Km*(1 + [I]/Ki). Saturating [S] outcompetes the inhibitor and restores Vmax.",
+      "target_node_id": "competitive_inhibition",
+      "starting_params": { "S_mM": 8, "Vmax": 60, "Km": 5, "I_mM": 0, "Ki": 4 },
+      "reveal_params": { "S_mM": 35, "Vmax": 60, "Km": 5, "I_mM": 8, "Ki": 4 }
+    }
+  ],
+  "source_excerpt": "Chapter 6.3: Michaelis-Menten Enzyme Kinetics — Reaction velocity v₀ = V_max[S] / (K_m(1 + [I]/K_i) + [S]) exhibits hyperbolic saturation at high [S]. Competitive inhibitors shift K_m^app upward without altering V_max.",
+  "source_image_url": null,
+  "custom_lab_code": null
+}

@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.venv/
+.pytest_cache/
+.env
+.env.local
+.env*.local
+web/.env.local
+backend/.env
+backend/data/
+*.db
+.firebase/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+next-env.d.ts

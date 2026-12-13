@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #0b0c0e;
+  --surface-panel: #141519;
+  --surface-card: #1a1c21;
+  --surface-hover: #22252c;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --ink-primary: #f4f4f5;
+  --ink-secondary: #9ca3af;
+
+  --accent-primary: #2563eb;
+  --accent-secondary: #60a5fa;
+  --emissive-glow: #38bdf8;
+  --scene-bg: #101216;
+
+  --mastery-untested: #475569;
+  --mastery-red: #f43f5e;
+  --mastery-amber: #f59e0b;
+  --mastery-green: #10b981;
+}
+
+html,
+body {
+  background-color: var(--bg-obsidian);
+  color: var(--ink-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  margin: 0;
+  padding: 0;
+}
+
+@keyframes screenEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cardStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroDrift {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.045) translate3d(-0.6%, -0.8%, 0);
+  }
+}
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+@keyframes floatGentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(59, 130, 246, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+  }
+}
+
+.animate-screen-enter {
+  animation: screenEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-enter {
+  animation: cardStaggerIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-hero-drift {
+  animation: heroDrift 18s ease-in-out infinite;
+}
+
+.animate-dash-flow {
+  stroke-dasharray: 5 5;
+  animation: dashFlow 1.8s linear infinite;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 3.8s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-screen-enter,
+  .animate-card-enter,
+  .animate-hero-drift,
+  .animate-dash-flow,
+  .animate-float-gentle,
+  .animate-pulse-ring {
+    animation: none !important;
+  }
+}
+
+/* Quiet matte scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}

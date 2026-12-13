@@ -1,0 +1,14 @@
+{
+  "name": "socrates-3d-lab",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "typecheck": "pnpm --filter web typecheck",
+    "lint": "pnpm --filter web lint",
+    "test:web": "pnpm --filter web test"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

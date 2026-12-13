@@ -1,0 +1,368 @@
+{
+  "module_id": "rc_em_field_3d",
+  "title": "3D RC Circuit & Capacitor E-Field",
+  "subject": "Electronics / Electromagnetism",
+  "visual_mode": "3d_diagram",
+  "theme_palette": {
+    "accent_primary": "#F59E0B",
+    "accent_secondary": "#3B82F6",
+    "emissive_glow": "#FBBF24",
+    "scene_bg_tint": "#0A1022",
+    "palette_rationale": "Solar amber and cobalt blue highlight electrostatic potential gradients and current flow against midnight navy."
+  },
+  "concept_graph": {
+    "nodes": [
+      {
+        "id": "plate_efield",
+        "label": "Parallel-Plate Electric Field",
+        "summary": "Electric field strength E = V/d grows when source voltage increases or plate separation shrinks.",
+        "status": "untested",
+        "linked_vars": ["V_src", "d_mm"],
+        "linked_3d_part_ids": ["top_plate", "bottom_plate", "vec_efield_center"],
+        "common_misconceptions": [
+          "Thinking plate separation has no effect on field strength once voltage is fixed",
+          "Assuming E-field points from negative to positive plate"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      },
+      {
+        "id": "rc_time_constant",
+        "label": "RC Time Constant (tau = R * C)",
+        "summary": "Time constant tau = R*C sets the exponential charging timescale (63.2% of Q_max reached at t = tau).",
+        "status": "untested",
+        "linked_vars": ["R_kohm", "C_uF"],
+        "linked_3d_part_ids": ["resistor_body", "rc_charge_curve"],
+        "common_misconceptions": [
+          "Believing a capacitor charges linearly at constant current I0",
+          "Thinking larger R increases total stored charge Q_max"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      },
+      {
+        "id": "exponential_charging",
+        "label": "Exponential Charge Accumulation",
+        "summary": "As charge builds on the plates, opposing plate voltage reduces net driving potential, slowing charging exponentially: Q(t) = C*V*(1 - e^(-t/RC)).",
+        "status": "untested",
+        "linked_vars": ["V_src", "R_kohm", "C_uF"],
+        "linked_3d_part_ids": ["rc_charge_curve", "charge_callout"],
+        "common_misconceptions": [
+          "Assuming resistor value determines final equilibrium charge"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      },
+      {
+        "id": "stored_energy",
+        "label": "Electrostatic Energy Storage",
+        "summary": "Energy U = 0.5*C*V^2 resides in the electric field between plates and scales quadratically with voltage.",
+        "status": "untested",
+        "linked_vars": ["C_uF", "V_src"],
+        "linked_3d_part_ids": ["dielectric_core", "efield_callout"],
+        "common_misconceptions": [
+          "Assuming doubling voltage only doubles stored energy"
+        ],
+        "evidence_quote": null,
+        "missing_concept": null
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_field_exp",
+        "source": "plate_efield",
+        "target": "exponential_charging",
+        "relation": "creates_opposing_voltage"
+      },
+      {
+        "id": "e_tau_exp",
+        "source": "rc_time_constant",
+        "target": "exponential_charging",
+        "relation": "governs_rate"
+      },
+      {
+        "id": "e_exp_energy",
+        "source": "exponential_charging",
+        "target": "stored_energy",
+        "relation": "accumulates_field_energy"
+      }
+    ]
+  },
+  "source_equations": [
+    {
+      "id": "eq_tau",
+      "label": "Time Constant",
+      "latex": "\\tau = R \\cdot C",
+      "expr": "R_kohm * C_uF",
+      "output_var": "tau_ms",
+      "output_unit": "ms"
+    },
+    {
+      "id": "eq_efield",
+      "label": "Electric Field",
+      "latex": "E = \\frac{V}{d}",
+      "expr": "V_src / (d_mm / 1000)",
+      "output_var": "E_field",
+      "output_unit": "V/m"
+    },
+    {
+      "id": "eq_qmax",
+      "label": "Max Charge",
+      "latex": "Q_{\\max} = C \\cdot V",
+      "expr": "C_uF * V_src",
+      "output_var": "Q_max",
+      "output_unit": "µC"
+    },
+    {
+      "id": "eq_energy",
+      "label": "Stored Energy",
+      "latex": "U = \\frac{1}{2} C V^2",
+      "expr": "0.5 * (C_uF / 1000) * V_src^2",
+      "output_var": "U_mJ",
+      "output_unit": "mJ"
+    },
+    {
+      "id": "eq_i0",
+      "label": "Initial Current",
+      "latex": "I_0 = \\frac{V}{R}",
+      "expr": "V_src / R_kohm",
+      "output_var": "I_0",
+      "output_unit": "mA"
+    }
+  ],
+  "variables": [
+    {
+      "id": "V_src",
+      "label": "Source Voltage",
+      "symbol": "V",
+      "unit": "V",
+      "min": 2,
+      "max": 24,
+      "step": 1,
+      "default": 12
+    },
+    {
+      "id": "R_kohm",
+      "label": "Resistance",
+      "symbol": "R",
+      "unit": "kΩ",
+      "min": 1,
+      "max": 20,
+      "step": 0.5,
+      "default": 5
+    },
+    {
+      "id": "C_uF",
+      "label": "Capacitance",
+      "symbol": "C",
+      "unit": "µF",
+      "min": 10,
+      "max": 200,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "id": "d_mm",
+      "label": "Plate Gap",
+      "symbol": "d",
+      "unit": "mm",
+      "min": 1,
+      "max": 10,
+      "step": 0.5,
+      "default": 4
+    }
+  ],
+  "scene_3d_spec": {
+    "camera_presets": {
+      "isometric": {
+        "position": [6.2, 4.7, 9.8],
+        "target": [0.6, 1.35, 0],
+        "fov": 45
+      },
+      "side": {
+        "position": [0.6, 1.6, 11.4],
+        "target": [0.6, 1.35, 0],
+        "fov": 42
+      },
+      "top": {
+        "position": [0.6, 11.4, 0.01],
+        "target": [0.6, 1.0, 0],
+        "fov": 45
+      }
+    },
+    "default_camera_preset": "isometric",
+    "lighting": {
+      "ambient_intensity": 0.65,
+      "key_light_position": [6, 9, 7],
+      "key_light_intensity": 2.0,
+      "rim_light_color": "#3B82F6"
+    },
+    "parts": [
+      {
+        "id": "bottom_plate",
+        "label": "Ground Plate (-Q)",
+        "shape": "box",
+        "position": [-1.8, 0.5, 0],
+        "position_expr": ["-1.8", "1.4 - 0.12 * d_mm", "0"],
+        "rotation": [0, 0, 0],
+        "rotation_expr": null,
+        "scale": [3.0, 0.16, 2.2],
+        "scale_expr": null,
+        "color": "#3B82F6",
+        "opacity": 0.95,
+        "metalness": 0.8,
+        "roughness": 0.2,
+        "wireframe": false,
+        "cutaway_supported": true,
+        "explode_offset": [0, -0.7, 0],
+        "emissive": "#1D4ED8",
+        "linked_var": "d_mm"
+      },
+      {
+        "id": "top_plate",
+        "label": "Positive Plate (+Q)",
+        "shape": "box",
+        "position": [-1.8, 2.4, 0],
+        "position_expr": ["-1.8", "1.6 + 0.12 * d_mm", "0"],
+        "rotation": [0, 0, 0],
+        "rotation_expr": null,
+        "scale": [3.0, 0.16, 2.2],
+        "scale_expr": null,
+        "color": "#F59E0B",
+        "opacity": 0.95,
+        "metalness": 0.8,
+        "roughness": 0.2,
+        "wireframe": false,
+        "cutaway_supported": true,
+        "explode_offset": [0, 0.7, 0],
+        "emissive": "#D97706",
+        "linked_var": "V_src"
+      },
+      {
+        "id": "dielectric_core",
+        "label": "Dielectric Medium",
+        "shape": "box",
+        "position": [-1.8, 1.5, 0],
+        "position_expr": null,
+        "rotation": [0, 0, 0],
+        "rotation_expr": null,
+        "scale": [2.7, 0.8, 1.9],
+        "scale_expr": ["2.7", "0.22 * d_mm", "1.9"],
+        "color": "#1E293B",
+        "opacity": 0.35,
+        "metalness": 0.2,
+        "roughness": 0.4,
+        "wireframe": false,
+        "cutaway_supported": true,
+        "explode_offset": [0, 0, 1.3],
+        "emissive": "#3B82F6",
+        "linked_var": "C_uF"
+      },
+      {
+        "id": "resistor_body",
+        "label": "Series Resistor R",
+        "shape": "cylinder",
+        "position": [1.3, 2.5, 0],
+        "position_expr": null,
+        "rotation": [0, 0, 1.5708],
+        "rotation_expr": null,
+        "scale": [0.24, 1.2, 0.24],
+        "scale_expr": ["0.18 + 0.008 * R_kohm", "1.2", "0.18 + 0.008 * R_kohm"],
+        "color": "#94A3B8",
+        "opacity": 0.95,
+        "metalness": 0.6,
+        "roughness": 0.35,
+        "wireframe": false,
+        "cutaway_supported": true,
+        "explode_offset": [0.4, 0.6, 0],
+        "emissive": null,
+        "linked_var": "R_kohm"
+      }
+    ],
+    "vector_arrows": [
+      {
+        "id": "vec_efield_center",
+        "label": "E-Field",
+        "origin_expr": ["-1.8", "1.52 + 0.1 * d_mm", "0"],
+        "direction_expr": ["0", "-V_src / d_mm", "0"],
+        "scale_factor": 0.16,
+        "color": "#FBBF24",
+        "linked_var": "V_src"
+      },
+      {
+        "id": "vec_efield_left",
+        "label": "E (left)",
+        "origin_expr": ["-2.6", "1.52 + 0.1 * d_mm", "0"],
+        "direction_expr": ["0", "-V_src / d_mm", "0"],
+        "scale_factor": 0.16,
+        "color": "#F59E0B",
+        "linked_var": "d_mm"
+      },
+      {
+        "id": "vec_efield_right",
+        "label": "E (right)",
+        "origin_expr": ["-1.0", "1.52 + 0.1 * d_mm", "0"],
+        "direction_expr": ["0", "-V_src / d_mm", "0"],
+        "scale_factor": 0.16,
+        "color": "#F59E0B",
+        "linked_var": "d_mm"
+      }
+    ],
+    "parametric_curves": [
+      {
+        "id": "rc_charge_curve",
+        "label": "Q(t) Exponential Charge",
+        "t_min_expr": "0",
+        "t_max_expr": "3000",
+        "samples": 70,
+        "x_expr": "0.6 + (t / 3000) * 4.2",
+        "y_expr": "0.3 + 2.4 * ((C_uF * V_src) / 4800) * (1 - exp(-t / (R_kohm * C_uF)))",
+        "z_expr": "0",
+        "color": "#3B82F6",
+        "line_width": 3,
+        "marker_sphere": true,
+        "marker_color": "#FBBF24"
+      }
+    ],
+    "callout_labels": [
+      {
+        "id": "efield_callout",
+        "text": "E-Field",
+        "value_expr": "V_src / (d_mm / 1000)",
+        "unit": "V/m",
+        "position_expr": ["-1.8", "2.1 + 0.12 * d_mm", "0"],
+        "part_id": "top_plate",
+        "accent_color": "#FBBF24"
+      },
+      {
+        "id": "charge_callout",
+        "text": "tau",
+        "value_expr": "R_kohm * C_uF",
+        "unit": "ms",
+        "position_expr": ["2.8", "2.3", "0"],
+        "part_id": "rc_charge_curve",
+        "accent_color": "#3B82F6"
+      }
+    ]
+  },
+  "prediction_missions": [
+    {
+      "id": "mission_rc_resistor_qmax",
+      "prompt": "If you double series resistance R from 5 kΩ to 10 kΩ while keeping V and C fixed, what happens to the final stored charge Q_max?",
+      "choices": [
+        "Q_max is cut in half because less current flows",
+        "Q_max stays identical; only the charging time constant tau doubles",
+        "Q_max doubles because the resistor holds extra charge",
+        "Q_max drops to zero"
+      ],
+      "correct_choice_index": 1,
+      "explanation": "Resistance limits current flow rate (doubling tau = R*C), but at equilibrium current stops and final charge Q_max = C*V depends solely on capacitance and voltage.",
+      "target_node_id": "rc_time_constant",
+      "starting_params": { "V_src": 12, "R_kohm": 5, "C_uF": 100, "d_mm": 4 },
+      "reveal_params": { "V_src": 12, "R_kohm": 10, "C_uF": 100, "d_mm": 4 }
+    }
+  ],
+  "source_excerpt": "Chapter 26.4: RC Circuits & Capacitors — A capacitor reaches 63.2% of equilibrium charge Q_max = CV after one time constant τ = RC, while uniform electric field E = V/d stores energy density ½ε₀E² inside the plate gap.",
+  "source_image_url": null,
+  "custom_lab_code": null
+}
