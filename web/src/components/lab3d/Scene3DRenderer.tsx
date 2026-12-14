@@ -810,7 +810,7 @@ export function Scene3DRenderer({
 
   return (
     <div
-      className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111216]"
+      className="relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111216]"
       style={{
         background: `radial-gradient(circle at 50% 42%, ${palette.scene_bg_tint} 0%, #0D0E12 85%)`,
       }}
@@ -902,7 +902,7 @@ export function Scene3DRenderer({
       </div>
 
       {/* Main WebGL Viewport + Pure-React Projected Callout Overlay */}
-      <div className="relative min-h-0 flex-1 overflow-hidden">
+      <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
         <Canvas
           shadows
           dpr={[1, 2]}

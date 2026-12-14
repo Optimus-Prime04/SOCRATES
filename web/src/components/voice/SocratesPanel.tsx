@@ -186,10 +186,10 @@ export function SocratesPanel() {
       className="flex h-full flex-col justify-between gap-2 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#141519] p-3 text-[#F4F4F5]"
     >
       {/* Calm Header: Tutor Identity, Status, Minimal Waveform & Mode Segmented Pill */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
           <div
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
               isListening
                 ? "bg-rose-500 text-white"
                 : isThinking || isSpeaking
@@ -198,20 +198,20 @@ export function SocratesPanel() {
             }`}
           >
             {isSpeaking ? (
-              <Volume2 className="h-4 w-4" />
+              <Volume2 className="h-3.5 w-3.5" />
             ) : isListening ? (
-              <Radio className="h-4 w-4" />
+              <Radio className="h-3.5 w-3.5" />
             ) : (
-              <Mic className="h-4 w-4" />
+              <Mic className="h-3.5 w-3.5" />
             )}
           </div>
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[13px] font-semibold text-[#F4F4F5]">
-                Socrates Tutor
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="shrink-0 text-[12.5px] font-semibold text-[#F4F4F5]">
+                Socrates
               </span>
-              <span className="text-[11px] text-zinc-400">
+              <span className="truncate text-[10.5px] text-zinc-400">
                 {realtimeConnected
                   ? "Realtime"
                   : isListening
@@ -223,7 +223,7 @@ export function SocratesPanel() {
                         : "Ready"}
               </span>
               {(isListening || isSpeaking) && (
-                <div className="flex h-3 items-end gap-0.5" aria-hidden="true">
+                <div className="flex h-3 shrink-0 items-end gap-0.5" aria-hidden="true">
                   {WAVE_BARS.map((ratio, idx) => {
                     const hPct = isListening
                       ? Math.max(25, Math.round((0.3 + audioLevel * 0.85) * ratio * 100))
@@ -241,7 +241,7 @@ export function SocratesPanel() {
                 </div>
               )}
             </div>
-            <p className="truncate text-xs text-zinc-400">
+            <p className="truncate text-[11px] text-zinc-400">
               {nextPriorityNode
                 ? `Focus: ${nextPriorityNode.label}`
                 : "All concepts verified"}
@@ -250,7 +250,7 @@ export function SocratesPanel() {
         </div>
 
         {/* 3-Mode Segmented Control + Audio Controls */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           {isSpeaking ? (
             <button
               type="button"
@@ -285,14 +285,14 @@ export function SocratesPanel() {
           <div
             role="group"
             aria-label="Voice input mode"
-            className="flex shrink-0 rounded-full bg-[#1C1E24] p-0.5 text-[11px]"
+            className="flex shrink-0 rounded-full bg-[#1C1E24] p-0.5 text-[10.5px]"
           >
             {modeTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setVoiceMode(tab.id)}
-                className={`rounded-full px-2.5 py-1 font-medium transition-colors ${
+                className={`rounded-full px-2 py-1 font-medium transition-colors ${
                   voiceMode === tab.id
                     ? "bg-[#2C3140] text-white"
                     : "text-zinc-400 hover:text-zinc-200"
@@ -374,7 +374,7 @@ export function SocratesPanel() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
           {voiceMode === "ptt" && (
             <button
               type="button"
@@ -394,7 +394,7 @@ export function SocratesPanel() {
                 }
               }}
               onTouchEnd={handlePttPointerUp}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-all select-none ${
+              className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-all select-none ${
                 isListening
                   ? "animate-pulse-ring bg-rose-500 text-white"
                   : "bg-[#0266FF] text-white hover:bg-[#1D74FF]"
@@ -413,20 +413,20 @@ export function SocratesPanel() {
             </button>
           )}
 
-          <form onSubmit={handleTextSubmit} className="flex flex-1 items-center gap-1.5">
+          <form onSubmit={handleTextSubmit} className="flex min-w-0 flex-1 items-center gap-1.5">
             <input
               type="text"
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               placeholder={
                 voiceMode === "ptt"
-                  ? "Hold Space or type an explanation…"
+                  ? "Hold Space or type…"
                   : voiceMode === "live"
-                    ? "Listening live (or type here)…"
-                    : "Explain the mechanism…"
+                    ? "Listening live (or type)…"
+                    : "Explain mechanism…"
               }
               aria-label="Teach-back text input"
-              className="w-full rounded-full border border-white/[0.08] bg-[#1A1C21] px-3.5 py-2 text-xs text-[#F4F4F5] placeholder-zinc-500 focus:border-[#0266FF] focus:outline-none"
+              className="min-w-0 w-full rounded-full border border-white/[0.08] bg-[#1A1C21] px-3 py-1.5 text-xs text-[#F4F4F5] placeholder-zinc-500 focus:border-[#0266FF] focus:outline-none"
             />
             <button
               type="submit"

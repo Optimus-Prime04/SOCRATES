@@ -336,9 +336,9 @@ function LabStudioView() {
         </aside>
       )}
 
-      {/* Hero-3D 3-Pane Studio Workspace: ~20% Left | ~53% Center Hero | ~27% Right */}
+      {/* Hero-3D 3-Pane Studio Workspace: Fixed compact rails + Fluid Center 3D Hero */}
       <main className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 lg:flex-row lg:overflow-hidden">
-        <section className="w-full shrink-0 lg:min-h-0 lg:w-[20%] lg:min-w-[235px]">
+        <section className="min-w-0 w-full shrink-0 lg:min-h-0 lg:w-[235px] xl:w-[255px]">
           <EquationSidebar />
         </section>
 
@@ -346,10 +346,10 @@ function LabStudioView() {
           className={
             sceneExpanded
               ? "fixed inset-2.5 z-40 flex flex-col gap-2 rounded-2xl border border-white/15 bg-[#0B0C0E] p-2.5 shadow-2xl"
-              : "flex min-h-[540px] w-full flex-col gap-2 lg:min-h-0 lg:flex-1"
+              : "flex min-h-[540px] min-w-0 w-full flex-col gap-2 lg:min-h-0 lg:min-w-0 lg:flex-1"
           }
         >
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <div className="flex shrink-0 items-center gap-1 rounded-full bg-[#141519] p-1 text-xs">
               <button
                 type="button"
@@ -382,7 +382,7 @@ function LabStudioView() {
             </div>
           </div>
 
-          <div className="flex min-h-[480px] flex-1 flex-col lg:min-h-0">
+          <div className="flex min-h-[480px] min-w-0 flex-1 flex-col lg:min-h-0">
             {activeViewMode === "3d_diagram" ? (
               <Scene3DRenderer
                 isExpanded={sceneExpanded}
@@ -394,11 +394,11 @@ function LabStudioView() {
           </div>
         </section>
 
-        <section className="flex min-h-[540px] w-full flex-col gap-2.5 lg:min-h-0 lg:w-[27%] lg:min-w-[295px]">
-          <div className="flex h-[320px] flex-col lg:h-auto lg:min-h-0 lg:flex-[46]">
+        <section className="flex min-h-[540px] min-w-0 w-full shrink-0 flex-col gap-2.5 lg:min-h-0 lg:w-[325px] xl:w-[355px]">
+          <div className="flex h-[320px] min-w-0 flex-col lg:h-auto lg:min-h-0 lg:flex-[46]">
             <ConceptGraphCanvas />
           </div>
-          <div className="flex min-h-[280px] flex-col lg:min-h-0 lg:flex-[54]">
+          <div className="flex min-h-[280px] min-w-0 flex-col lg:min-h-0 lg:flex-[54]">
             <SocratesPanel />
           </div>
         </section>
