@@ -10,7 +10,10 @@ import React, {
 } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import {
+  ContactShadows,
+  Environment,
   Grid,
+  Lightformer,
   Line,
   OrbitControls,
   PerspectiveCamera,
@@ -32,7 +35,6 @@ import {
 } from "lucide-react";
 import type {
   ParametricCurve3D,
-  Scene3DPart,
   Scene3DSpec,
   VectorArrow3D,
 } from "@contracts/moduleSpec";
@@ -44,6 +46,8 @@ import {
 } from "@/lib/math/evalMath";
 import { runSocratesTurn } from "@/lib/voice/socratesEngine";
 import { useStudioStore } from "@/store/useStudioStore";
+import { getOpticalBreadboardTextures } from "./proceduralMaterials";
+import { RealisticPartMesh } from "./RealisticPartMesh";
 
 interface CameraRigProps {
   sceneSpec: Scene3DSpec;
@@ -101,142 +105,194 @@ function CameraRig({ sceneSpec, presetName, flyNonce }: CameraRigProps) {
   );
 }
 
-function renderPartGeometry(shape: Scene3DPart["shape"]) {
-  switch (shape) {
-    case "sphere":
-      return <sphereGeometry args={[1, 36, 36]} />;
-    case "box":
-      return <boxGeometry args={[1, 1, 1]} />;
-    case "cylinder":
-      return <cylinderGeometry args={[1, 1, 1, 32]} />;
-    case "cone":
-      return <coneGeometry args={[1, 1, 32]} />;
-    case "torus":
-      return <torusGeometry args={[1, 0.24, 20, 48]} />;
-    case "tube":
-      return <cylinderGeometry args={[0.85, 0.85, 1, 24, 1, true]} />;
-    case "plane":
-      return <planeGeometry args={[1, 1]} />;
-  }
-}
+function LabStageEnvironment({
+  moduleId,
+  sceneSpec,
+  params,
+}: {
+  moduleId: string;
+  sceneSpec: Scene3DSpec;
+  params: Record<string, number>;
+}) {
+  const isSpaceOrAtomic =
+    moduleId.includes("orbital") || moduleId.includes("bohr");
 
-interface DynamicPartProps {
-  part: Scene3DPart;
-  smoothParamsRef: React.MutableRefObject<Record<string, number>>;
-  smoothExplodeRef: React.MutableRefObject<number>;
-  fallbackParams: Record<string, number>;
-  cutawayActive: boolean;
-  isHighlighted: boolean;
-  isHoveredPart: boolean;
-  progressRef: React.MutableRefObject<number>;
-  emissiveColor: string;
-  onSelectPart: (partId: string) => void;
-  onHoverPart: (partId: string | null) => void;
-}
+  const benchTextures = useMemo(
+    () => (isSpaceOrAtomic ? null : getOpticalBreadboardTextures()),
+    [isSpaceOrAtomic],
+  );
 
-function DynamicPart({
-  part,
-  smoothParamsRef,
-  smoothExplodeRef,
-  fallbackParams,
-  cutawayActive,
-  isHighlighted,
-  isHoveredPart,
-  progressRef,
-  emissiveColor,
-  onSelectPart,
-  onHoverPart,
-}: DynamicPartProps) {
-  const meshRef = useRef<THREE.Mesh>(null);
-  const matRef = useRef<THREE.MeshStandardMaterial>(null);
+  const starPositions = useMemo(() => {
+    if (!isSpaceOrAtomic) return null;
+    const count = 240;
+    const coords = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const seed = (i + 1) * 97.31;
+      const r = 12 + (seed % 14);
+      const theta = ((seed * 1.618) % 1) * Math.PI * 2;
+      const phi = Math.acos(2 * (((seed * 0.713) % 1) || 0.5) - 1);
+      coords[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      coords[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      coords[i * 3 + 2] = r * Math.cos(phi);
+    }
+    return coords;
+  }, [isSpaceOrAtomic]);
 
-  useFrame(({ clock }) => {
-    if (!meshRef.current) return;
-    const activeParams =
-      Object.keys(smoothParamsRef.current).length > 0
-        ? smoothParamsRef.current
-        : fallbackParams;
-    const scope = { ...activeParams, progress: progressRef.current };
-    const explodeVal = smoothExplodeRef.current;
-    const basePos = part.position_expr
-      ? safeEvalVec3(part.position_expr, scope, part.position)
-      : part.position;
-    const baseRot = part.rotation_expr
-      ? safeEvalVec3(part.rotation_expr, scope, part.rotation)
-      : part.rotation;
-    const baseScale = part.scale_expr
-      ? safeEvalVec3(part.scale_expr, scope, part.scale)
-      : part.scale;
+  const starGeom = useMemo(() => {
+    if (!starPositions) return null;
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+    return geom;
+  }, [starPositions]);
 
-    meshRef.current.position.set(
-      basePos[0] + part.explode_offset[0] * explodeVal,
-      basePos[1] + part.explode_offset[1] * explodeVal,
-      basePos[2] + part.explode_offset[2] * explodeVal,
-    );
-    meshRef.current.rotation.set(baseRot[0], baseRot[1], baseRot[2]);
-    meshRef.current.scale.set(
-      Math.max(0.02, baseScale[0]),
-      Math.max(0.02, baseScale[1]),
-      Math.max(0.02, baseScale[2]),
-    );
+  useEffect(() => {
+    return () => {
+      starGeom?.dispose();
+    };
+  }, [starGeom]);
 
-    if (matRef.current) {
-      if (isHighlighted || isHoveredPart) {
-        const pulse = 0.65 + 0.35 * Math.sin(clock.getElapsedTime() * 5);
-        matRef.current.emissive.set(emissiveColor);
-        matRef.current.emissiveIntensity = isHoveredPart ? 1.25 : pulse * 1.1;
-      } else if (part.emissive) {
-        matRef.current.emissive.set(part.emissive);
-        matRef.current.emissiveIntensity = 0.28;
-      } else {
-        matRef.current.emissive.set("#000000");
-        matRef.current.emissiveIntensity = 0;
+  const benchTopY = useMemo(() => {
+    if (isSpaceOrAtomic) return -0.05;
+    let lowest = 0;
+    for (const part of sceneSpec.parts) {
+      const bottom = part.position[1] - Math.abs(part.scale[1]) * 0.5;
+      if (bottom < lowest) lowest = bottom;
+    }
+    for (const curve of sceneSpec.parametric_curves) {
+      const pts = sampleParametricCurve(curve, params);
+      for (const pt of pts) {
+        if (pt[1] < lowest) lowest = pt[1];
       }
     }
-  });
-
-  const effectiveOpacity =
-    cutawayActive && part.cutaway_supported
-      ? Math.min(part.opacity, 0.26)
-      : part.opacity;
-  const effectiveWireframe =
-    part.wireframe || (cutawayActive && part.cutaway_supported);
+    return Math.max(-1.6, Math.min(-0.04, lowest - 0.12));
+  }, [isSpaceOrAtomic, params, sceneSpec]);
 
   return (
-    <mesh
-      ref={meshRef}
-      castShadow
-      receiveShadow
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelectPart(part.id);
-      }}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        document.body.style.cursor = "pointer";
-        onHoverPart(part.id);
-      }}
-      onPointerOut={() => {
-        document.body.style.cursor = "auto";
-        onHoverPart(null);
-      }}
-    >
-      {renderPartGeometry(part.shape)}
-      <meshStandardMaterial
-        ref={matRef}
-        color={part.color}
-        opacity={effectiveOpacity}
-        transparent={effectiveOpacity < 1}
-        metalness={part.metalness}
-        roughness={part.roughness}
-        wireframe={effectiveWireframe}
-        side={
-          part.shape === "plane" || part.shape === "tube"
-            ? THREE.DoubleSide
-            : THREE.FrontSide
-        }
+    <>
+      {/* Procedural Studio Lightbox Reflections (zero external HDR CDN dependency) */}
+      <Environment resolution={256} frames={1} environmentIntensity={0.88}>
+        <Lightformer
+          form="rect"
+          intensity={2.4}
+          color="#F8FAFC"
+          position={[0, 8, 2]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[10, 6, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.7}
+          color="#FFF3DB"
+          position={[8, 4, 4]}
+          rotation={[0, -Math.PI / 2.4, 0]}
+          scale={[6, 4, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.6}
+          color={sceneSpec.lighting.rim_light_color}
+          position={[-8, 3, -5]}
+          rotation={[0, Math.PI / 2.2, 0]}
+          scale={[7, 3.5, 1]}
+        />
+        <Lightformer
+          form="ring"
+          intensity={0.9}
+          color="#38BDF8"
+          position={[0, 5, -8]}
+          scale={5}
+        />
+      </Environment>
+
+      {/* Three-point precision optical studio rig */}
+      <ambientLight intensity={sceneSpec.lighting.ambient_intensity * 0.85} />
+      <hemisphereLight args={["#CBD5E1", "#0F172A", 0.45]} />
+      <directionalLight
+        position={sceneSpec.lighting.key_light_position}
+        intensity={sceneSpec.lighting.key_light_intensity * 1.15}
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-camera-near={1}
+        shadow-camera-far={28}
+        shadow-camera-left={-8}
+        shadow-camera-right={8}
+        shadow-camera-top={8}
+        shadow-camera-bottom={-8}
       />
-    </mesh>
+      <directionalLight
+        position={[-7, 5, -6]}
+        intensity={1.05}
+        color={sceneSpec.lighting.rim_light_color}
+      />
+
+      {isSpaceOrAtomic ? (
+        <>
+          {starGeom && (
+            <points geometry={starGeom}>
+              <pointsMaterial
+                color="#E2E8F0"
+                size={0.08}
+                transparent
+                opacity={0.75}
+                sizeAttenuation
+              />
+            </points>
+          )}
+          <Grid
+            args={[22, 22]}
+            cellSize={1}
+            cellThickness={0.55}
+            cellColor="#1E293B"
+            sectionSize={4}
+            sectionThickness={1.0}
+            sectionColor="#334155"
+            fadeDistance={22}
+            fadeStrength={1.3}
+            position={[0, benchTopY, 0]}
+          />
+        </>
+      ) : (
+        <group>
+          {/* Machined Slate Optical Breadboard Lab Table */}
+          <mesh
+            position={[0, benchTopY - 0.11, 0]}
+            receiveShadow
+          >
+            <boxGeometry args={[13.6, 0.22, 8.8]} />
+            <meshPhysicalMaterial
+              map={benchTextures?.map ?? null}
+              bumpMap={benchTextures?.bumpMap ?? null}
+              bumpScale={0.015}
+              roughnessMap={benchTextures?.roughnessMap ?? null}
+              color={benchTextures ? "#FFFFFF" : "#181D27"}
+              metalness={0.55}
+              roughness={0.42}
+              clearcoat={0.22}
+              envMapIntensity={0.85}
+            />
+          </mesh>
+          {/* Brushed aluminum anodized outer trim bezel */}
+          <mesh position={[0, benchTopY - 0.13, 0]}>
+            <boxGeometry args={[13.84, 0.16, 9.04]} />
+            <meshPhysicalMaterial
+              color="#334155"
+              metalness={0.88}
+              roughness={0.26}
+            />
+          </mesh>
+          <ContactShadows
+            position={[0, benchTopY + 0.004, 0]}
+            opacity={0.48}
+            scale={15}
+            blur={2.2}
+            far={5.5}
+            resolution={256}
+            color="#020617"
+          />
+        </group>
+      )}
+    </>
   );
 }
 
@@ -298,24 +354,30 @@ function DynamicVectorArrow({
     headRef.current.position.set(0, shaftLen + headLen / 2, 0);
   });
 
-  const radius = isHighlighted ? 0.045 : 0.032;
+  const radius = isHighlighted ? 0.05 : 0.036;
 
   return (
     <group ref={groupRef}>
-      <mesh ref={shaftRef}>
-        <cylinderGeometry args={[radius, radius, 1, 14]} />
-        <meshStandardMaterial
+      <mesh ref={shaftRef} castShadow>
+        <cylinderGeometry args={[radius, radius, 1, 20]} />
+        <meshPhysicalMaterial
           color={arrow.color}
           emissive={arrow.color}
-          emissiveIntensity={isHighlighted ? 1.15 : 0.4}
+          emissiveIntensity={isHighlighted ? 1.2 : 0.52}
+          metalness={0.55}
+          roughness={0.2}
+          clearcoat={0.75}
         />
       </mesh>
-      <mesh ref={headRef}>
-        <coneGeometry args={[radius * 2.5, 1, 16]} />
-        <meshStandardMaterial
+      <mesh ref={headRef} castShadow>
+        <coneGeometry args={[radius * 2.45, 1, 24]} />
+        <meshPhysicalMaterial
           color={arrow.color}
           emissive={arrow.color}
-          emissiveIntensity={isHighlighted ? 1.15 : 0.5}
+          emissiveIntensity={isHighlighted ? 1.3 : 0.65}
+          metalness={0.65}
+          roughness={0.18}
+          clearcoat={0.85}
         />
       </mesh>
     </group>
@@ -346,24 +408,51 @@ function DynamicCurve({
     return sampleParametricCurve(curve, previousParams);
   }, [curve, previousParams]);
 
-  const markerRefs = useRef<Array<THREE.Mesh | null>>([]);
+  const markerRefs = useRef<Array<THREE.Group | null>>([]);
   const tracerOffsets = [0, 0.33, 0.66];
+
+  const isClosedLoop = useMemo(() => {
+    if (points.length < 3) return false;
+    const first = points[0];
+    const last = points[points.length - 1];
+    return Math.hypot(first[0] - last[0], first[1] - last[1], first[2] - last[2]) < 0.28;
+  }, [points]);
+
+  const tubeGeometry = useMemo(() => {
+    if (points.length < 2) return null;
+    const vecs = points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+    const spline = new THREE.CatmullRomCurve3(vecs, isClosedLoop);
+    const radius = isHighlighted ? 0.045 : 0.032;
+    return new THREE.TubeGeometry(
+      spline,
+      Math.max(32, Math.min(140, points.length)),
+      radius,
+      12,
+      isClosedLoop,
+    );
+  }, [isClosedLoop, isHighlighted, points]);
+
+  useEffect(() => {
+    return () => {
+      tubeGeometry?.dispose();
+    };
+  }, [tubeGeometry]);
 
   useFrame(({ clock }) => {
     if (!curve.marker_sphere || points.length < 2) return;
     const tClock = clock.getElapsedTime();
     for (let m = 0; m < tracerOffsets.length; m++) {
-      const mesh = markerRefs.current[m];
-      if (!mesh) continue;
+      const grp = markerRefs.current[m];
+      if (!grp) continue;
       const phase = (progressRef.current + tracerOffsets[m]) % 1;
       const idx = Math.min(
         points.length - 1,
         Math.max(0, Math.floor(phase * (points.length - 1))),
       );
       const pt = points[idx];
-      mesh.position.set(pt[0], pt[1], pt[2]);
-      const pulse = m === 0 ? 1.1 + 0.16 * Math.sin(tClock * 5) : 0.72;
-      mesh.scale.setScalar(pulse);
+      grp.position.set(pt[0], pt[1], pt[2]);
+      const pulse = m === 0 ? 1.15 + 0.16 * Math.sin(tClock * 5) : 0.76;
+      grp.scale.setScalar(pulse);
     }
   });
 
@@ -383,28 +472,54 @@ function DynamicCurve({
           opacity={0.55}
         />
       )}
+      {tubeGeometry && (
+        <mesh geometry={tubeGeometry} castShadow>
+          <meshPhysicalMaterial
+            color={curve.color}
+            emissive={curve.color}
+            emissiveIntensity={isHighlighted ? 0.95 : 0.42}
+            metalness={0.35}
+            roughness={0.18}
+            clearcoat={0.9}
+            transparent
+            opacity={0.86}
+          />
+        </mesh>
+      )}
       <Line
         points={points}
-        color={curve.color}
-        lineWidth={isHighlighted ? curve.line_width + 1.8 : curve.line_width}
+        color="#FFFFFF"
+        lineWidth={1.2}
+        transparent
+        opacity={0.45}
       />
       {curve.marker_sphere &&
         tracerOffsets.map((offset, idx) => (
-          <mesh
+          <group
             key={offset}
             ref={(el) => {
               markerRefs.current[idx] = el;
             }}
           >
-            <sphereGeometry args={[idx === 0 ? 0.14 : 0.095, 18, 18]} />
-            <meshStandardMaterial
-              color={curve.marker_color ?? curve.color}
-              emissive={curve.marker_color ?? curve.color}
-              emissiveIntensity={idx === 0 ? 0.95 : 0.55}
-              transparent
-              opacity={idx === 0 ? 1 : 0.72}
-            />
-          </mesh>
+            <mesh>
+              <sphereGeometry args={[idx === 0 ? 0.12 : 0.085, 24, 24]} />
+              <meshPhysicalMaterial
+                color={curve.marker_color ?? curve.color}
+                emissive={curve.marker_color ?? curve.color}
+                emissiveIntensity={idx === 0 ? 1.4 : 0.85}
+                roughness={0.12}
+                clearcoat={0.9}
+              />
+            </mesh>
+            <mesh>
+              <sphereGeometry args={[idx === 0 ? 0.2 : 0.135, 20, 20]} />
+              <meshBasicMaterial
+                color={curve.marker_color ?? curve.color}
+                transparent
+                opacity={idx === 0 ? 0.24 : 0.14}
+              />
+            </mesh>
+          </group>
         ))}
     </group>
   );
@@ -501,6 +616,7 @@ function LabelProjector({
 }
 
 interface SceneContentsProps {
+  moduleId: string;
   sceneSpec: Scene3DSpec;
   params: Record<string, number>;
   previousParams: Record<string, number> | null;
@@ -521,6 +637,7 @@ interface SceneContentsProps {
 }
 
 function SceneContents({
+  moduleId,
   sceneSpec,
   params,
   previousParams,
@@ -574,47 +691,18 @@ function SceneContents({
         flyNonce={cameraFlyNonce}
       />
 
-      {/* Three-point studio lighting */}
-      <ambientLight intensity={sceneSpec.lighting.ambient_intensity} />
-      <directionalLight
-        position={sceneSpec.lighting.key_light_position}
-        intensity={sceneSpec.lighting.key_light_intensity}
-        castShadow
-      />
-      <directionalLight
-        position={[-6, 5, -6]}
-        intensity={0.85}
-        color={sceneSpec.lighting.rim_light_color}
-      />
-      <pointLight position={[0, 4, 4]} intensity={0.45} />
-
-      {/* Precision Dark Scientific Floor Grid + Subtle Axis Baseline */}
-      <Grid
-        args={[24, 24]}
-        cellSize={1}
-        cellThickness={0.6}
-        cellColor="#1E293B"
-        sectionSize={5}
-        sectionThickness={1.15}
-        sectionColor="#334155"
-        fadeDistance={24}
-        fadeStrength={1.2}
-        position={[0, -0.01, 0]}
-      />
-      <Line
-        points={[
-          [-6, 0.005, 0],
-          [6, 0.005, 0],
-        ]}
-        color="#334155"
-        lineWidth={1}
+      <LabStageEnvironment
+        moduleId={moduleId}
+        sceneSpec={sceneSpec}
+        params={params}
       />
 
-      {/* Declarative 3D Parts */}
+      {/* Realistic Studio Multi-Part 3D Scientific Assemblies */}
       {sceneSpec.parts.map((part) => (
-        <DynamicPart
+        <RealisticPartMesh
           key={part.id}
           part={part}
+          moduleId={moduleId}
           smoothParamsRef={smoothParamsRef}
           smoothExplodeRef={smoothExplodeRef}
           fallbackParams={params}
@@ -906,12 +994,18 @@ export function Scene3DRenderer({
         <Canvas
           shadows
           dpr={[1, 2]}
+          gl={{
+            antialias: true,
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.12,
+          }}
           camera={{
             position: initialCam?.position ?? [6, 4.5, 9],
             fov: initialCam?.fov ?? 45,
           }}
         >
           <SceneContents
+            moduleId={moduleSpec.module_id}
             sceneSpec={sceneSpec}
             params={labParams}
             previousParams={previousLabParams}
@@ -994,12 +1088,12 @@ export function Scene3DRenderer({
         )}
 
         {/* Translucent Floating Single-Row Controls Dock (maximizes 3D viewport area) */}
-        <div className="pointer-events-auto absolute inset-x-2.5 bottom-2.5 z-20 flex items-center justify-between gap-2 overflow-x-auto whitespace-nowrap rounded-xl border border-white/10 bg-[#141519]/85 px-2.5 py-1.5 text-[11px] text-zinc-300 shadow-2xl backdrop-blur-md">
+        <div className="pointer-events-auto absolute inset-x-2.5 bottom-2.5 z-20 flex items-center justify-between gap-1.5 overflow-x-auto whitespace-nowrap rounded-xl border border-white/10 bg-[#141519]/85 px-2 py-1.5 text-[10.5px] text-zinc-300 shadow-2xl backdrop-blur-md">
           <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={() => setIsAnimating(!isAnimating)}
-              className="inline-flex items-center gap-1 rounded-full bg-[#1C1E24] px-2.5 py-1 font-medium text-zinc-200 hover:bg-[#252832] hover:text-white"
+              className="inline-flex items-center gap-1 rounded-full bg-[#1C1E24] px-2 py-1 font-medium text-zinc-200 hover:bg-[#252832] hover:text-white"
             >
               {isAnimating ? (
                 <>
@@ -1026,7 +1120,7 @@ export function Scene3DRenderer({
             <button
               type="button"
               onClick={() => setShowLabels(!showLabels)}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium ${
                 showLabels
                   ? "bg-[#252A38] text-white"
                   : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
@@ -1039,7 +1133,7 @@ export function Scene3DRenderer({
             <button
               type="button"
               onClick={() => setCutawayActive(!cutawayActive)}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium ${
                 cutawayActive
                   ? "bg-[#252A38] text-white"
                   : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
@@ -1056,7 +1150,7 @@ export function Scene3DRenderer({
             <button
               type="button"
               onClick={togglePinComparison}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium ${
                 previousLabParams
                   ? "bg-[#252A38] text-sky-200"
                   : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
@@ -1071,7 +1165,7 @@ export function Scene3DRenderer({
               <button
                 type="button"
                 onClick={() => setShowPhotoRef(!showPhotoRef)}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium ${
                   showPhotoRef
                     ? "bg-[#252A38] text-sky-200"
                     : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
@@ -1079,11 +1173,11 @@ export function Scene3DRenderer({
                 title="Toggle textbook photo PiP overlay"
               >
                 <ImageIcon className="h-3 w-3" />
-                Photo Ref
+                Photo
               </button>
             )}
 
-            <label className="flex items-center gap-1.5 rounded-full bg-[#1C1E24] px-2.5 py-1">
+            <label className="flex items-center gap-1 rounded-full bg-[#1C1E24] px-2 py-1">
               <Layers className="h-3 w-3 text-zinc-400" />
               <span>Explode</span>
               <input
@@ -1094,9 +1188,9 @@ export function Scene3DRenderer({
                 step={5}
                 value={Math.round(explodeFactor * 100)}
                 onChange={(e) => setExplodeFactor(Number(e.target.value) / 100)}
-                className="w-14 accent-[#0266FF]"
+                className="w-11 accent-[#0266FF]"
               />
-              <span className="w-7 text-right tabular-nums text-zinc-200">
+              <span className="w-6 text-right tabular-nums text-zinc-200">
                 {Math.round(explodeFactor * 100)}%
               </span>
             </label>
@@ -1108,7 +1202,7 @@ export function Scene3DRenderer({
                 key={preset}
                 type="button"
                 onClick={() => setCameraPreset(preset)}
-                className={`rounded-full px-2.5 py-1 font-medium capitalize transition-colors ${
+                className={`rounded-full px-2 py-1 font-medium capitalize transition-colors ${
                   cameraPreset === preset
                     ? "bg-[#0266FF] text-white"
                     : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
@@ -1121,7 +1215,7 @@ export function Scene3DRenderer({
               type="button"
               onClick={resetCameraView}
               title="Reset camera view"
-              className="inline-flex items-center gap-1 rounded-full bg-[#1C1E24] px-2.5 py-1 text-zinc-300 hover:bg-[#252832] hover:text-white"
+              className="inline-flex items-center gap-1 rounded-full bg-[#1C1E24] px-2 py-1 text-zinc-300 hover:bg-[#252832] hover:text-white"
             >
               <RotateCcw className="h-3 w-3" />
               Reset

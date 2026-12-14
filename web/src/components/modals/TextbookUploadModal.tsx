@@ -31,8 +31,8 @@ const SAMPLE_EXPERIMENTS = [
 
 const PIPELINE_STEPS = [
   "Scanning photo diagram & extracting physics/chemistry equations…",
-  "Synthesizing interactive 3D apparatus, vectors & parametric paths…",
-  "Verifying formulas deterministically with SymPy…",
+  "Synthesizing realistic Three.js apparatus, vectors & parametric paths in Node.js…",
+  "Verifying 3D physics deterministically with mathjs…",
 ];
 
 interface TextbookUploadModalProps {
@@ -218,7 +218,7 @@ export function TextbookUploadModal({ open, onClose }: TextbookUploadModalProps)
         openLabModule(spec);
         appendTranscript({
           speaker: "system",
-          text: `Generated Photo-to-3D lab "${spec.title}" (${data.verification_report?.passed ? "SymPy verified" : "checked"}).`,
+          text: `Generated Photo-to-3D lab "${spec.title}" (${data.verification_report?.passed ? "Three.js math verified" : "checked"}).`,
         });
         onClose();
         return;
