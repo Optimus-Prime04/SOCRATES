@@ -994,17 +994,23 @@ export async function runSocratesTurn(
 
     if (res.ok) {
       const json = (await res.json()) as {
-        reply_text?: string;
+        source?: string;
+        reply_text?: string | null;
         tool_calls?: SocratesToolCall[];
       };
-      result = {
-        reply_text:
-          json.reply_text ??
-          evaluateLocalSocratesTurn(trimmed, state.module_spec, state.lab_params)
-            .reply_text,
-        tool_calls: Array.isArray(json.tool_calls) ? json.tool_calls : [],
-        source: "backend_llm",
-      };
+      if (json.source !== "local_fallback" && json.reply_text) {
+        result = {
+          reply_text: json.reply_text,
+          tool_calls: Array.isArray(json.tool_calls) ? json.tool_calls : [],
+          source: "backend_llm",
+        };
+      } else {
+        result = evaluateLocalSocratesTurn(
+          trimmed,
+          state.module_spec,
+          state.lab_params,
+        );
+      }
     } else {
       result = evaluateLocalSocratesTurn(
         trimmed,

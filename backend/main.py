@@ -546,11 +546,11 @@ async def socrates_turn_endpoint(req: SocratesTurnRequest) -> dict[str, Any]:
     openai_key = os.getenv("OPENAI_API_KEY")
     gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not openai_key and not gemini_key:
-        # Clean 503/fallback indicator so frontend deterministic Socratic engine runs smoothly
-        raise HTTPException(
-            status_code=503,
-            detail="No LLM API key configured; frontend local Socratic engine active.",
-        )
+        return {
+            "reply_text": None,
+            "tool_calls": [],
+            "source": "local_fallback",
+        }
 
     if not openai_key and gemini_key:
         structured = await call_llm_json(

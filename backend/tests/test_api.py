@@ -295,3 +295,59 @@ def test_sync_shared_assets_mirrors_contracts_and_fixtures(tmp_path) -> None:
         sync_shared.SHARED_DIR = original_shared
 
 
+def test_stateless_session_hydration_and_socrates_turn_fallback(tmp_path, monkeypatch) -> None:
+    from auth.store import AuthStore
+    import main as main_module
+
+    monkeypatch.setenv("SOCRATES_AUTH_SECRET", "unit-test-shared-secret")
+    store_a = AuthStore(tmp_path / "container_a.db")
+    monkeypatch.setattr(main_module, "auth_store", store_a)
+
+    reg = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Container Hop",
+            "identifier": "hop@socrates.edu",
+            "password": "socrates-secure-pass",
+            "grade": 10,
+        },
+    )
+    assert reg.status_code == 200
+    token = reg.json()["access_token"]
+
+    # Switch to a clean SQLite DB simulating a different serverless container cold start
+    store_b = AuthStore(tmp_path / "container_b.db")
+    monkeypatch.setattr(main_module, "auth_store", store_b)
+
+    headers = {"Authorization": f"Bearer {token}"}
+    prog = client.patch(
+        "/api/auth/progress",
+        json={
+            "module_id": "projectile_motion_3d",
+            "node_id": "range_symmetry",
+            "status": "green",
+            "evidence_quote": "Verified after container switch",
+        },
+        headers=headers,
+    )
+    assert prog.status_code == 200
+    assert prog.json()["progress"]["projectile_motion_3d"]["range_symmetry"] == "green"
+
+    # Without LLM API keys configured, /api/socrates/turn returns clean 200 local_fallback
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    preset = client.get("/api/presets").json()["presets"][0]
+    turn = client.post(
+        "/api/socrates/turn",
+        json={
+            "student_text": "60 degrees goes farther",
+            "system_prompt": "Test prompt",
+            "module_spec": preset,
+            "lab_params": {"v0": 22.0, "theta_deg": 45.0, "g": 9.8},
+        },
+    )
+    assert turn.status_code == 200
+    assert turn.json()["source"] == "local_fallback"
+
+

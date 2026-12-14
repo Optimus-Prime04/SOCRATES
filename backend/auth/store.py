@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+import json
 import os
 from pathlib import Path
 import secrets
@@ -176,6 +178,45 @@ class AuthStore:
         ).hexdigest()
         return hmac.compare_digest(provided_sig, expected)
 
+    def _sign_session_payload(self, user_row: sqlite3.Row, expires: datetime) -> str:
+        claims = {
+            "sid": secrets.token_urlsafe(12),
+            "uid": user_row["id"],
+            "email": user_row["email"],
+            "username": user_row["username"],
+            "name": user_row["name"],
+            "avatar_url": user_row["avatar_url"],
+            "provider": user_row["provider"],
+            "grade": user_row["selected_grade"],
+            "exp": int(expires.timestamp()),
+        }
+        encoded = (
+            base64.urlsafe_b64encode(
+                json.dumps(claims, separators=(",", ":")).encode("utf-8")
+            )
+            .rstrip(b"=")
+            .decode("ascii")
+        )
+        return self._sign_token(f"v2.{encoded}")
+
+    def _decode_v2_claims(self, signed_token: str) -> dict[str, Any] | None:
+        if not self._verify_signature(signed_token):
+            return None
+        payload_part, _ = signed_token.rsplit(".", 1)
+        if not payload_part.startswith("v2."):
+            return None
+        b64 = payload_part[3:]
+        padded = b64 + "=" * ((4 - len(b64) % 4) % 4)
+        try:
+            claims = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
+        except Exception:
+            return None
+        if not isinstance(claims, dict) or not claims.get("uid"):
+            return None
+        if int(claims.get("exp", 0)) <= int(_utc_now().timestamp()):
+            return None
+        return claims
+
     @staticmethod
     def _serialize_user(row: sqlite3.Row) -> dict[str, Any]:
         return {
@@ -206,11 +247,18 @@ class AuthStore:
         }
 
     def _create_session(self, conn: sqlite3.Connection, user_id: str) -> str:
-        raw_token = self._sign_token(secrets.token_urlsafe(24))
-        expires = (_utc_now() + timedelta(days=14)).isoformat()
+        expires = _utc_now() + timedelta(days=14)
+        user_row = conn.execute(
+            "SELECT * FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+        raw_token = (
+            self._sign_session_payload(user_row, expires)
+            if user_row is not None
+            else self._sign_token(secrets.token_urlsafe(24))
+        )
         conn.execute(
             "INSERT INTO sessions (token_hash, user_id, expires_at, revoked, created_at) VALUES (?, ?, ?, 0, ?)",
-            (_hash_token(raw_token), user_id, expires, _utc_iso()),
+            (_hash_token(raw_token), user_id, expires.isoformat(), _utc_iso()),
         )
         return raw_token
 
@@ -371,12 +419,52 @@ class AuthStore:
                 "SELECT user_id, expires_at, revoked FROM sessions WHERE token_hash = ?",
                 (token_hash,),
             ).fetchone()
-            if sess is None or int(sess["revoked"]) != 0:
-                return None
-            if datetime.fromisoformat(sess["expires_at"]) <= _utc_now():
-                return None
+            if sess is not None:
+                if int(sess["revoked"]) != 0:
+                    return None
+                if datetime.fromisoformat(sess["expires_at"]) <= _utc_now():
+                    return None
+                user_id = sess["user_id"]
+            else:
+                # Re-hydrate user + session cleanly across stateless serverless containers
+                claims = self._decode_v2_claims(raw_token)
+                if claims is None:
+                    return None
+                user_id = str(claims["uid"])
+                now = _utc_iso()
+                expires_iso = datetime.fromtimestamp(
+                    int(claims["exp"]), tz=timezone.utc
+                ).isoformat()
+                valid_grade = (
+                    claims.get("grade")
+                    if claims.get("grade") in (10, 11, 12)
+                    else None
+                )
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO users (
+                        id, email, username, name, password_salt, password_hash,
+                        avatar_url, provider, selected_grade, created_at, last_seen_at
+                    ) VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        user_id,
+                        str(claims.get("email") or f"{user_id}@socrates.local"),
+                        str(claims.get("username") or user_id),
+                        str(claims.get("name") or "Student"),
+                        claims.get("avatar_url"),
+                        str(claims.get("provider") or "credentials"),
+                        valid_grade,
+                        now,
+                        now,
+                    ),
+                )
+                conn.execute(
+                    "INSERT OR IGNORE INTO sessions (token_hash, user_id, expires_at, revoked, created_at) VALUES (?, ?, ?, 0, ?)",
+                    (token_hash, user_id, expires_iso, now),
+                )
             row = conn.execute(
-                "SELECT * FROM users WHERE id = ?", (sess["user_id"],)
+                "SELECT * FROM users WHERE id = ?", (user_id,)
             ).fetchone()
             if row is None:
                 return None
