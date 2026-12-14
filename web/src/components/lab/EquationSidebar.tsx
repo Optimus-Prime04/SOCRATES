@@ -57,16 +57,16 @@ export function EquationSidebar() {
   return (
     <aside
       aria-label="Source Textbook, Equations and Variables"
-      className="flex h-full flex-col gap-3.5 overflow-y-auto rounded-2xl border border-white/[0.07] bg-[#141519] p-3.5 text-[#F4F4F5]"
+      className="flex h-full flex-col gap-2.5 overflow-y-auto rounded-2xl border border-white/[0.07] bg-[#141519] p-3 text-[#F4F4F5]"
     >
       {/* Textbook Context / Diagram Preview */}
-      <div className="rounded-xl bg-[#1A1C21] p-3">
-        <div className="mb-1.5 flex items-center justify-between">
+      <div className="rounded-xl bg-[#1A1C21] p-2.5">
+        <div className="mb-1 flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F4F4F5]">
             <BookOpen className="h-3.5 w-3.5 text-zinc-400" />
             Source notes
           </span>
-          <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10.5px] font-medium text-emerald-300">
+          <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
             Verified
           </span>
         </div>

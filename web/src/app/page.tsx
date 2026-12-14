@@ -42,7 +42,7 @@ import {
   CURATED_DISCIPLINE_PALETTES,
   guardThemePalette,
 } from "@/lib/theme/contrastGuard";
-import { useStudioStore, type VoiceMode } from "@/store/useStudioStore";
+import { useStudioStore } from "@/store/useStudioStore";
 
 const Scene3DRenderer = dynamic(
   () =>
@@ -70,8 +70,6 @@ function LabStudioView() {
   const loadModule = useStudioStore((s) => s.loadModule);
   const activeViewMode = useStudioStore((s) => s.active_view_mode);
   const setActiveViewMode = useStudioStore((s) => s.setActiveViewMode);
-  const voiceMode = useStudioStore((s) => s.voice_mode);
-  const setVoiceMode = useStudioStore((s) => s.setVoiceMode);
   const themeOverride = useStudioStore((s) => s.theme_override);
   const setThemeOverride = useStudioStore((s) => s.setThemeOverride);
   const toolAuditLog = useStudioStore((s) => s.tool_audit_log);
@@ -79,6 +77,18 @@ function LabStudioView() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
   const [remixIndex, setRemixIndex] = useState(0);
+  const [sceneExpanded, setSceneExpanded] = useState(false);
+
+  useEffect(() => {
+    if (!sceneExpanded) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSceneExpanded(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sceneExpanded]);
 
   const gradeModules = useMemo(
     () => getModulesForGrade(selectedGrade),
@@ -155,58 +165,47 @@ function LabStudioView() {
     setThemeOverride(CURATED_DISCIPLINE_PALETTES[disciplineKeys[nextIdx]]);
   };
 
-  const voiceModes: Array<{ id: VoiceMode; label: string }> = [
-    { id: "ptt", label: "PTT" },
-    { id: "live", label: "Live" },
-    { id: "text", label: "Text" },
-  ];
-
   return (
     <div className="relative flex min-h-screen flex-col bg-[#0B0C0E] text-[#F4F4F5] lg:h-screen lg:overflow-hidden">
-      {/* Studio Top Bar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-[#111216] px-4 py-2.5">
-        <div className="flex min-w-0 items-center gap-3">
+      {/* Compact Single-Row Studio Top Bar */}
+      <header className="flex items-center justify-between gap-2 overflow-x-auto whitespace-nowrap border-b border-white/[0.06] bg-[#111216] px-3.5 py-2">
+        <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={() => setActiveScreen("dashboard")}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#1B1D22] px-3 py-1 text-xs font-medium text-zinc-300 transition-colors hover:bg-[#252832] hover:text-white"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1B1D22] px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:bg-[#252832] hover:text-white"
             title="Return to grade dashboard"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-3 w-3" />
             <span>Grade {selectedGrade}</span>
           </button>
 
-          <span className="text-[14px] font-extrabold tracking-tight text-white">
+          <span className="shrink-0 text-[13px] font-extrabold tracking-tight text-white">
             SOCRATES
           </span>
-          <span className="h-4 w-px bg-white/10" aria-hidden="true" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="truncate text-[13.5px] font-semibold text-[#F4F4F5]">
-                {moduleSpec.title}
-              </h1>
-              {allMastered && (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                  <Award className="h-3 w-3" />
-                  Mastered
-                </span>
-              )}
-            </div>
-            <p className="truncate text-[11px] text-zinc-400">
-              {moduleSpec.subject}
-            </p>
+          <span className="h-3.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
+          <div className="flex min-w-0 items-center gap-2" title={moduleSpec.subject}>
+            <h1 className="truncate text-[13px] font-semibold text-[#F4F4F5]">
+              {moduleSpec.title}
+            </h1>
+            {allMastered && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-medium text-emerald-300">
+                <Award className="h-3 w-3" />
+                Mastered
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           {/* Grade-Focused Module Switcher */}
-          <label className="flex items-center gap-1.5 rounded-full bg-[#1B1D22] px-3 py-1.5 text-xs text-zinc-300">
-            <span className="text-[11px] text-zinc-500">Lab:</span>
+          <label className="flex items-center gap-1.5 rounded-full bg-[#1B1D22] px-2.5 py-1 text-[11px] text-zinc-300">
+            <span className="text-zinc-500">Lab:</span>
             <select
               aria-label="Demo Presets"
               value={moduleSpec.module_id}
               onChange={(e) => handlePresetChange(e.target.value)}
-              className="bg-transparent text-xs font-medium text-[#F4F4F5] focus:outline-none"
+              className="max-w-[165px] truncate bg-transparent text-[11px] font-medium text-[#F4F4F5] focus:outline-none"
             >
               {gradeModules.map((item) => (
                 <option
@@ -233,20 +232,20 @@ function LabStudioView() {
           <button
             type="button"
             onClick={() => setUploadOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#1B1D22] px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:bg-[#242730] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#1B1D22] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-[#242730] hover:text-white"
           >
-            <Upload className="h-3.5 w-3.5 text-zinc-400" />
+            <Upload className="h-3 w-3 text-zinc-400" />
             Upload Textbook / Topic
           </button>
 
           <button
             type="button"
             onClick={() => void handleRemixPalette()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#1B1D22] px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-[#242730] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#1B1D22] px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:bg-[#242730] hover:text-white"
             title={guardedTheme.palette.palette_rationale}
           >
             <Palette
-              className="h-3.5 w-3.5"
+              className="h-3 w-3"
               style={{ color: guardedTheme.palette.accent_primary }}
             />
             Remix AI Palette
@@ -255,42 +254,21 @@ function LabStudioView() {
           <button
             type="button"
             onClick={() => setAuditOpen(!auditOpen)}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
               auditOpen
                 ? "bg-[#252A38] text-white"
                 : "bg-[#1B1D22] text-zinc-400 hover:bg-[#242730] hover:text-zinc-200"
             }`}
             title="View validated action log"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <SlidersHorizontal className="h-3 w-3" />
             <span>Tools ({toolAuditLog.length})</span>
           </button>
-
-          <div
-            role="group"
-            aria-label="Global voice mode"
-            className="flex rounded-full bg-[#1B1D22] p-0.5 text-[11px]"
-          >
-            {voiceModes.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setVoiceMode(m.id)}
-                className={`rounded-full px-2.5 py-1 font-medium transition-colors ${
-                  voiceMode === m.id
-                    ? "bg-[#0266FF] text-white"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
 
           <button
             type="button"
             onClick={openGradeSelector}
-            className="rounded-full bg-[#1B1D22] px-2.5 py-1.5 text-[11px] font-medium text-[#60A5FA] hover:bg-[#242730]"
+            className="rounded-full bg-[#1B1D22] px-2.5 py-1 text-[11px] font-medium text-[#60A5FA] hover:bg-[#242730]"
             title={authUser?.email ?? "Switch grade"}
           >
             Change grade
@@ -358,17 +336,21 @@ function LabStudioView() {
         </aside>
       )}
 
-      {/* 3-Pane Studio Workspace: 24% Left | 44% Center | 32% Right */}
-      <main className="flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row lg:overflow-hidden">
-        <section className="w-full shrink-0 lg:min-h-0 lg:w-[24%]">
+      {/* Hero-3D 3-Pane Studio Workspace: ~20% Left | ~53% Center Hero | ~27% Right */}
+      <main className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 lg:flex-row lg:overflow-hidden">
+        <section className="w-full shrink-0 lg:min-h-0 lg:w-[20%] lg:min-w-[235px]">
           <EquationSidebar />
         </section>
 
-        <section className="flex min-h-[460px] w-full flex-col gap-2.5 lg:min-h-0 lg:w-[44%]">
-          <PredictionMissionBanner />
-
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-1 rounded-full bg-[#141519] p-1 text-xs">
+        <section
+          className={
+            sceneExpanded
+              ? "fixed inset-2.5 z-40 flex flex-col gap-2 rounded-2xl border border-white/15 bg-[#0B0C0E] p-2.5 shadow-2xl"
+              : "flex min-h-[540px] w-full flex-col gap-2 lg:min-h-0 lg:flex-1"
+          }
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1 rounded-full bg-[#141519] p-1 text-xs">
               <button
                 type="button"
                 onClick={() => setActiveViewMode("3d_diagram")}
@@ -394,25 +376,29 @@ function LabStudioView() {
                 2D Plot
               </button>
             </div>
-            <span className="text-[11px] text-zinc-500">
-              Drag to orbit · Click part to inspect
-            </span>
+
+            <div className="min-w-0 flex-1">
+              <PredictionMissionBanner />
+            </div>
           </div>
 
-          <div className="flex h-[380px] flex-col lg:h-auto lg:min-h-0 lg:flex-1">
+          <div className="flex min-h-[480px] flex-1 flex-col lg:min-h-0">
             {activeViewMode === "3d_diagram" ? (
-              <Scene3DRenderer />
+              <Scene3DRenderer
+                isExpanded={sceneExpanded}
+                onToggleExpand={() => setSceneExpanded((prev) => !prev)}
+              />
             ) : (
               <LabSandbox key={moduleSpec.module_id} />
             )}
           </div>
         </section>
 
-        <section className="flex min-h-[540px] w-full flex-col gap-2.5 lg:min-h-0 lg:w-[32%]">
-          <div className="flex h-[380px] flex-col lg:h-auto lg:min-h-0 lg:flex-[64]">
+        <section className="flex min-h-[540px] w-full flex-col gap-2.5 lg:min-h-0 lg:w-[27%] lg:min-w-[295px]">
+          <div className="flex h-[320px] flex-col lg:h-auto lg:min-h-0 lg:flex-[46]">
             <ConceptGraphCanvas />
           </div>
-          <div className="flex min-h-[250px] flex-col lg:min-h-0 lg:flex-[36]">
+          <div className="flex min-h-[280px] flex-col lg:min-h-0 lg:flex-[54]">
             <SocratesPanel />
           </div>
         </section>

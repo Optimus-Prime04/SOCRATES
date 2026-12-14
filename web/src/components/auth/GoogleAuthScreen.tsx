@@ -457,11 +457,6 @@ export function GoogleAuthScreen() {
               Socrates
             </span>
           </div>
-
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#6B7280]">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-            {firebaseActive ? "Firebase Live" : "Live Auth"}
-          </span>
         </header>
 
         {/* Centered Minimal Auth Stack */}
@@ -664,13 +659,23 @@ export function GoogleAuthScreen() {
         <div className="h-5" aria-hidden="true" />
       </section>
 
-      {/* Right Full-Bleed Animated Editorial Portrait Column */}
-      <aside className="relative hidden min-h-screen overflow-hidden bg-[#D5CBBF] md:block">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/login-hero.jpg"
-          alt="Student wearing headphones in warm natural daylight"
-          className="animate-hero-drift h-full w-full object-cover object-center"
+      {/* Right Full-Bleed Looping Study Video Column */}
+      <aside className="relative hidden min-h-screen overflow-hidden bg-[#161311] md:block">
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          poster="/images/login-video-poster.jpg"
+          aria-label="Student sketching physics and geometry diagrams on graph paper"
+          className="h-full w-full object-cover object-center"
+        >
+          <source src="/videos/login-hero.mp4" type="video/mp4" />
+        </video>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-black/10"
         />
       </aside>
     </div>

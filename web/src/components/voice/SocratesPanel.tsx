@@ -183,7 +183,7 @@ export function SocratesPanel() {
   return (
     <section
       aria-label="Socrates AI Voice Examiner"
-      className="flex h-full flex-col justify-between gap-2.5 rounded-2xl border border-white/[0.07] bg-[#141519] p-3.5 text-[#F4F4F5]"
+      className="flex h-full flex-col justify-between gap-2 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#141519] p-3 text-[#F4F4F5]"
     >
       {/* Calm Header: Tutor Identity, Status, Minimal Waveform & Mode Segmented Pill */}
       <div className="flex items-center justify-between gap-2">
@@ -306,7 +306,7 @@ export function SocratesPanel() {
       </div>
 
       {/* Calm Transcript Surface */}
-      <div className="flex-1 space-y-2 overflow-y-auto rounded-xl bg-[#1A1C21] px-3 py-2.5">
+      <div className="min-h-[96px] flex-1 space-y-1.5 overflow-y-auto rounded-xl bg-[#1A1C21] px-3 py-2">
         {latestTurns.map((entry) => (
           <div key={entry.id} className="animate-screen-enter text-[12.5px] leading-relaxed">
             <span

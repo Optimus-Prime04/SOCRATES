@@ -391,9 +391,19 @@ describe("Phase 4: Real-Time Auth, Grade 10/11/12 NCERT Portion, and Animated La
     });
     vi.stubGlobal("fetch", mockFetch);
 
-    render(<HomePage />);
+    const { container } = render(<HomePage />);
 
-    expect(await screen.findByText(/Firebase Live/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(firebaseClient.getFirebaseAuthInstance).toHaveBeenCalled();
+    });
+    expect(
+      screen.queryByText(/Firebase Live|Live Auth/i),
+    ).not.toBeInTheDocument();
+    const heroVideo = container.querySelector("video");
+    expect(heroVideo).not.toBeNull();
+    expect(heroVideo?.querySelector("source")?.getAttribute("src")).toBe(
+      "/videos/login-hero.mp4",
+    );
 
     fireEvent.click(
       screen.getByRole("button", { name: /Continue with Google/i }),

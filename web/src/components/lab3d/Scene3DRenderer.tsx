@@ -22,7 +22,9 @@ import {
   GitCompare,
   Image as ImageIcon,
   Layers,
+  Maximize2,
   MessageCircleQuestion,
+  Minimize2,
   Pause,
   Play,
   RotateCcw,
@@ -663,7 +665,13 @@ function SceneContents({
   );
 }
 
-export function Scene3DRenderer() {
+export function Scene3DRenderer({
+  isExpanded = false,
+  onToggleExpand,
+}: {
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
+} = {}) {
   const moduleSpec = useStudioStore((s) => s.module_spec);
   const labParams = useStudioStore((s) => s.lab_params);
   const previousLabParams = useStudioStore((s) => s.previous_lab_params);
@@ -858,8 +866,28 @@ export function Scene3DRenderer() {
         </div>
       )}
 
-      {/* Top-Right Ghost Arc Delta & Part Pick HUD */}
-      <div className="pointer-events-none absolute right-3.5 top-3.5 z-20 flex flex-col items-end gap-1.5">
+      {/* Top-Right Expand Control, Ghost Arc Delta & Part Pick HUD */}
+      <div className="pointer-events-none absolute right-3 top-3 z-20 flex flex-col items-end gap-1.5">
+        {onToggleExpand && (
+          <button
+            type="button"
+            onClick={onToggleExpand}
+            aria-label={isExpanded ? "Exit expanded 3D view" : "Expand 3D view"}
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#141519]/85 px-2.5 py-1 text-[11px] font-medium text-zinc-200 shadow-md backdrop-blur-md transition-colors hover:bg-[#222530] hover:text-white"
+          >
+            {isExpanded ? (
+              <>
+                <Minimize2 className="h-3 w-3" />
+                Exit Fullscreen
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-3 w-3" />
+                Expand 3D
+              </>
+            )}
+          </button>
+        )}
         {previousLabParams && (
           <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#1A1C21]/90 px-2.5 py-1 text-[11px] text-zinc-300 backdrop-blur">
             <span className="inline-block h-0.5 w-3.5 border-t-2 border-dashed border-zinc-400" />
@@ -964,141 +992,141 @@ export function Scene3DRenderer() {
             ))}
           </div>
         )}
-      </div>
 
-      {/* Floating Pill Controls Dock */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-[#141519]/95 px-3 py-2 text-[11px] text-zinc-400">
-        <div className="flex flex-wrap items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setIsAnimating(!isAnimating)}
-            className="inline-flex items-center gap-1 rounded-full bg-[#1C1E24] px-2.5 py-1 font-medium text-zinc-200 hover:bg-[#252832] hover:text-white"
-          >
-            {isAnimating ? (
-              <>
-                <Pause className="h-3 w-3" /> Pause
-              </>
-            ) : (
-              <>
-                <Play className="h-3 w-3" /> Play
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              setSpeedMultiplier((s) => (s === 1 ? 2 : s === 2 ? 0.5 : 1))
-            }
-            title="Cycle 3D animation speed"
-            className="rounded-full bg-[#1C1E24] px-2 py-1 font-medium tabular-nums text-zinc-300 hover:bg-[#252832] hover:text-white"
-          >
-            {speedMultiplier}x
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowLabels(!showLabels)}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
-              showLabels
-                ? "bg-[#252A38] text-white"
-                : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            <Tag className="h-3 w-3" />
-            Labels
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setCutawayActive(!cutawayActive)}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
-              cutawayActive
-                ? "bg-[#252A38] text-white"
-                : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            {cutawayActive ? (
-              <Eye className="h-3 w-3" />
-            ) : (
-              <EyeOff className="h-3 w-3" />
-            )}
-            Cutaway
-          </button>
-
-          <button
-            type="button"
-            onClick={togglePinComparison}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
-              previousLabParams
-                ? "bg-[#252A38] text-sky-200"
-                : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
-            }`}
-            title="Pin or clear dashed ghost comparison curve"
-          >
-            <GitCompare className="h-3 w-3" />
-            Ghost
-          </button>
-
-          {moduleSpec.source_image_url && (
+        {/* Translucent Floating Single-Row Controls Dock (maximizes 3D viewport area) */}
+        <div className="pointer-events-auto absolute inset-x-2.5 bottom-2.5 z-20 flex items-center justify-between gap-2 overflow-x-auto whitespace-nowrap rounded-xl border border-white/10 bg-[#141519]/85 px-2.5 py-1.5 text-[11px] text-zinc-300 shadow-2xl backdrop-blur-md">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
-              onClick={() => setShowPhotoRef(!showPhotoRef)}
+              onClick={() => setIsAnimating(!isAnimating)}
+              className="inline-flex items-center gap-1 rounded-full bg-[#1C1E24] px-2.5 py-1 font-medium text-zinc-200 hover:bg-[#252832] hover:text-white"
+            >
+              {isAnimating ? (
+                <>
+                  <Pause className="h-3 w-3" /> Pause
+                </>
+              ) : (
+                <>
+                  <Play className="h-3 w-3" /> Play
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setSpeedMultiplier((s) => (s === 1 ? 2 : s === 2 ? 0.5 : 1))
+              }
+              title="Cycle 3D animation speed"
+              className="rounded-full bg-[#1C1E24] px-2 py-1 font-medium tabular-nums text-zinc-300 hover:bg-[#252832] hover:text-white"
+            >
+              {speedMultiplier}x
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowLabels(!showLabels)}
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
-                showPhotoRef
+                showLabels
+                  ? "bg-[#252A38] text-white"
+                  : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              <Tag className="h-3 w-3" />
+              Labels
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCutawayActive(!cutawayActive)}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
+                cutawayActive
+                  ? "bg-[#252A38] text-white"
+                  : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              {cutawayActive ? (
+                <Eye className="h-3 w-3" />
+              ) : (
+                <EyeOff className="h-3 w-3" />
+              )}
+              Cutaway
+            </button>
+
+            <button
+              type="button"
+              onClick={togglePinComparison}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
+                previousLabParams
                   ? "bg-[#252A38] text-sky-200"
                   : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
               }`}
-              title="Toggle textbook photo PiP overlay"
+              title="Pin or clear dashed ghost comparison curve"
             >
-              <ImageIcon className="h-3 w-3" />
-              Photo Ref
+              <GitCompare className="h-3 w-3" />
+              Ghost
             </button>
-          )}
 
-          <label className="flex items-center gap-1.5 rounded-full bg-[#1C1E24] px-2.5 py-1">
-            <Layers className="h-3 w-3 text-zinc-400" />
-            <span>Explode</span>
-            <input
-              type="range"
-              aria-label="Explode view factor"
-              min={0}
-              max={100}
-              step={5}
-              value={Math.round(explodeFactor * 100)}
-              onChange={(e) => setExplodeFactor(Number(e.target.value) / 100)}
-              className="w-14 accent-[#0266FF]"
-            />
-            <span className="w-7 text-right tabular-nums text-zinc-200">
-              {Math.round(explodeFactor * 100)}%
-            </span>
-          </label>
-        </div>
+            {moduleSpec.source_image_url && (
+              <button
+                type="button"
+                onClick={() => setShowPhotoRef(!showPhotoRef)}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
+                  showPhotoRef
+                    ? "bg-[#252A38] text-sky-200"
+                    : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
+                }`}
+                title="Toggle textbook photo PiP overlay"
+              >
+                <ImageIcon className="h-3 w-3" />
+                Photo Ref
+              </button>
+            )}
 
-        <div className="flex items-center gap-1">
-          {cameraPresetKeys.slice(0, 4).map((preset) => (
+            <label className="flex items-center gap-1.5 rounded-full bg-[#1C1E24] px-2.5 py-1">
+              <Layers className="h-3 w-3 text-zinc-400" />
+              <span>Explode</span>
+              <input
+                type="range"
+                aria-label="Explode view factor"
+                min={0}
+                max={100}
+                step={5}
+                value={Math.round(explodeFactor * 100)}
+                onChange={(e) => setExplodeFactor(Number(e.target.value) / 100)}
+                className="w-14 accent-[#0266FF]"
+              />
+              <span className="w-7 text-right tabular-nums text-zinc-200">
+                {Math.round(explodeFactor * 100)}%
+              </span>
+            </label>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            {cameraPresetKeys.slice(0, 4).map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setCameraPreset(preset)}
+                className={`rounded-full px-2.5 py-1 font-medium capitalize transition-colors ${
+                  cameraPreset === preset
+                    ? "bg-[#0266FF] text-white"
+                    : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                {preset.replace(/_/g, " ")}
+              </button>
+            ))}
             <button
-              key={preset}
               type="button"
-              onClick={() => setCameraPreset(preset)}
-              className={`rounded-full px-2.5 py-1 font-medium capitalize transition-colors ${
-                cameraPreset === preset
-                  ? "bg-[#0266FF] text-white"
-                  : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
-              }`}
+              onClick={resetCameraView}
+              title="Reset camera view"
+              className="inline-flex items-center gap-1 rounded-full bg-[#1C1E24] px-2.5 py-1 text-zinc-300 hover:bg-[#252832] hover:text-white"
             >
-              {preset.replace(/_/g, " ")}
+              <RotateCcw className="h-3 w-3" />
+              Reset
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={resetCameraView}
-            title="Reset camera view"
-            className="inline-flex items-center gap-1 rounded-full bg-[#1C1E24] px-2.5 py-1 text-zinc-300 hover:bg-[#252832] hover:text-white"
-          >
-            <RotateCcw className="h-3 w-3" />
-            Reset
-          </button>
+          </div>
         </div>
       </div>
     </div>
