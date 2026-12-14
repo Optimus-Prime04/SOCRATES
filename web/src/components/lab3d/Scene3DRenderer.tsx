@@ -934,7 +934,7 @@ export function Scene3DRenderer({
 
       {/* Floating Uploaded Textbook Photo Reference Overlay */}
       {moduleSpec.source_image_url && showPhotoRef && (
-        <div className="absolute bottom-14 left-3.5 z-20 w-36 overflow-hidden rounded-xl border border-white/15 bg-[#141519]/92 p-1.5 shadow-xl backdrop-blur">
+        <div className="absolute right-3 top-12 z-20 w-36 overflow-hidden rounded-xl border border-white/15 bg-[#141519]/92 p-1.5 shadow-xl backdrop-blur">
           <div className="mb-1 flex items-center justify-between px-1 text-[10px] font-medium text-zinc-400">
             <span>Photo ref</span>
             <button
@@ -954,28 +954,45 @@ export function Scene3DRenderer({
         </div>
       )}
 
-      {/* Top-Right Expand Control, Ghost Arc Delta & Part Pick HUD */}
+      {/* Top-Right Photo Ref Toggle, Expand Control, Ghost Arc Delta & Part Pick HUD */}
       <div className="pointer-events-none absolute right-3 top-3 z-20 flex flex-col items-end gap-1.5">
-        {onToggleExpand && (
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            aria-label={isExpanded ? "Exit expanded 3D view" : "Expand 3D view"}
-            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#141519]/85 px-2.5 py-1 text-[11px] font-medium text-zinc-200 shadow-md backdrop-blur-md transition-colors hover:bg-[#222530] hover:text-white"
-          >
-            {isExpanded ? (
-              <>
-                <Minimize2 className="h-3 w-3" />
-                Exit Fullscreen
-              </>
-            ) : (
-              <>
-                <Maximize2 className="h-3 w-3" />
-                Expand 3D
-              </>
-            )}
-          </button>
-        )}
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          {moduleSpec.source_image_url && (
+            <button
+              type="button"
+              onClick={() => setShowPhotoRef(!showPhotoRef)}
+              className={`inline-flex items-center gap-1 rounded-full border border-white/12 px-2.5 py-1 text-[11px] font-medium shadow-md backdrop-blur-md transition-colors ${
+                showPhotoRef
+                  ? "bg-[#252A38]/90 text-sky-200"
+                  : "bg-[#141519]/85 text-zinc-300 hover:text-white"
+              }`}
+              title="Toggle textbook photo PiP overlay"
+            >
+              <ImageIcon className="h-3 w-3" />
+              Photo Ref
+            </button>
+          )}
+          {onToggleExpand && (
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              aria-label={isExpanded ? "Exit expanded 3D view" : "Expand 3D view"}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#141519]/85 px-2.5 py-1 text-[11px] font-medium text-zinc-200 shadow-md backdrop-blur-md transition-colors hover:bg-[#222530] hover:text-white"
+            >
+              {isExpanded ? (
+                <>
+                  <Minimize2 className="h-3 w-3" />
+                  Exit Fullscreen
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3 w-3" />
+                  Expand 3D
+                </>
+              )}
+            </button>
+          )}
+        </div>
         {previousLabParams && (
           <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#1A1C21]/90 px-2.5 py-1 text-[11px] text-zinc-300 backdrop-blur">
             <span className="inline-block h-0.5 w-3.5 border-t-2 border-dashed border-zinc-400" />
@@ -990,7 +1007,7 @@ export function Scene3DRenderer({
       </div>
 
       {/* Main WebGL Viewport + Pure-React Projected Callout Overlay */}
-      <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+      <div className="relative min-h-[460px] min-w-0 flex-1 overflow-hidden lg:min-h-0">
         <Canvas
           shadows
           dpr={[1, 2]}
@@ -1160,22 +1177,6 @@ export function Scene3DRenderer({
               <GitCompare className="h-3 w-3" />
               Ghost
             </button>
-
-            {moduleSpec.source_image_url && (
-              <button
-                type="button"
-                onClick={() => setShowPhotoRef(!showPhotoRef)}
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium ${
-                  showPhotoRef
-                    ? "bg-[#252A38] text-sky-200"
-                    : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
-                }`}
-                title="Toggle textbook photo PiP overlay"
-              >
-                <ImageIcon className="h-3 w-3" />
-                Photo
-              </button>
-            )}
 
             <label className="flex items-center gap-1 rounded-full bg-[#1C1E24] px-2 py-1">
               <Layers className="h-3 w-3 text-zinc-400" />
