@@ -23,7 +23,9 @@ from ingest.templates import (
 )
 from verify.math_verifier import VerificationReport, verify_module_math
 
-FIXTURES_DIR = Path(__file__).resolve().parents[2] / "fixtures"
+_ROOT_FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+_SHARED_FIXTURES = Path(__file__).resolve().parents[1] / "_shared" / "fixtures"
+FIXTURES_DIR = _ROOT_FIXTURES if _ROOT_FIXTURES.exists() else _SHARED_FIXTURES
 
 
 class IngestState(TypedDict):

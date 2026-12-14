@@ -63,16 +63,15 @@ export const GOOGLE_CLIENT_ID =
   process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "";
 
 export function getBackendUrl(): string {
+  if (typeof window === "undefined") {
+    const bound = process.env.BACKEND_URL?.trim();
+    if (bound) {
+      return bound.replace(/\/+$/, "");
+    }
+  }
   const configured = process.env.NEXT_PUBLIC_BACKEND_URL?.trim();
   if (configured) {
     return configured.replace(/\/+$/, "");
-  }
-  if (typeof window === "undefined") {
-    return "http://127.0.0.1:8000";
-  }
-  const host = window.location.hostname;
-  if (host === "localhost" || host === "127.0.0.1") {
-    return "http://127.0.0.1:8000";
   }
   return "";
 }

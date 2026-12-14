@@ -8,6 +8,7 @@ node_modules/
 web/.env.local
 backend/.env
 backend/data/
+backend/_shared/
 *.db
 .firebase/
 __pycache__/

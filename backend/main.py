@@ -9,8 +9,10 @@ import sys
 from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
+SHARED_DIR = Path(__file__).resolve().parent / "_shared"
+for _candidate in (SHARED_DIR, ROOT_DIR):
+    if (_candidate / "contracts").exists() and str(_candidate) not in sys.path:
+        sys.path.insert(0, str(_candidate))
 
 from dotenv import load_dotenv
 from fastapi import (
@@ -44,7 +46,9 @@ from verify.math_verifier import verify_module_math
 load_dotenv()
 load_dotenv(ROOT_DIR / "web" / ".env.local", override=False)
 
-FIXTURES_DIR = Path(__file__).resolve().parents[1] / "fixtures"
+_ROOT_FIXTURES = ROOT_DIR / "fixtures"
+_SHARED_FIXTURES = SHARED_DIR / "fixtures"
+FIXTURES_DIR = _ROOT_FIXTURES if _ROOT_FIXTURES.exists() else _SHARED_FIXTURES
 TOOL_LIST_ADAPTER = TypeAdapter(list[SocratesToolCall])
 auth_store = AuthStore()
 auth_hub = AuthEventHub()
@@ -153,6 +157,7 @@ def _require_session(authorization: str | None) -> tuple[str, dict[str, Any]]:
 
 
 @app.get("/health")
+@app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 

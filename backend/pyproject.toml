@@ -27,3 +27,9 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["..", "."]
 testpaths = ["tests"]
+
+[tool.vercel]
+entrypoint = "main:app"
+
+[tool.vercel.scripts]
+build = "python sync_shared.py"

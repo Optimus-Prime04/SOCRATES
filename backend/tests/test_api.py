@@ -250,19 +250,48 @@ def test_multidomain_photo_to_3d_and_voice_endpoints() -> None:
     assert sp.status_code == 200
 
 
-def test_vercel_api_entrypoint_exports_fastapi_app() -> None:
+def test_vercel_services_config_and_api_health() -> None:
+    import json
     from pathlib import Path
-    import sys
 
     root_dir = Path(__file__).resolve().parents[2]
-    if str(root_dir) not in sys.path:
-        sys.path.insert(0, str(root_dir))
+    vercel_cfg = json.loads((root_dir / "vercel.json").read_text(encoding="utf-8"))
 
-    from api.index import app as vercel_app
+    services = vercel_cfg["services"]
+    assert set(services.keys()) == {"web", "backend"}
+    assert services["web"]["root"] == "web"
+    assert services["web"]["framework"] == "nextjs"
+    assert services["web"]["bindings"] == [
+        {
+            "type": "service",
+            "service": "backend",
+            "format": "url",
+            "env": "BACKEND_URL",
+        }
+    ]
+    assert services["backend"]["root"] == "backend"
+    assert services["backend"]["framework"] == "fastapi"
+    assert services["backend"]["entrypoint"] == "main:app"
+    assert vercel_cfg["rewrites"] == [
+        {"source": "/(.*)", "destination": {"service": "web"}}
+    ]
 
-    vercel_client = TestClient(vercel_app)
-    res = vercel_client.get("/health")
+    res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
+
+
+def test_sync_shared_assets_mirrors_contracts_and_fixtures(tmp_path) -> None:
+    import sync_shared
+
+    original_shared = sync_shared.SHARED_DIR
+    try:
+        sync_shared.SHARED_DIR = tmp_path / "_shared"
+        sync_shared.sync_shared_assets()
+        assert (sync_shared.SHARED_DIR / "contracts" / "module_spec.py").exists()
+        assert (sync_shared.SHARED_DIR / "fixtures" / "projectile_motion.json").exists()
+        assert not (sync_shared.SHARED_DIR / "contracts" / "moduleSpec.ts").exists()
+    finally:
+        sync_shared.SHARED_DIR = original_shared
 
 
