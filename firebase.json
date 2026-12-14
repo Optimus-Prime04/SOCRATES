@@ -10,6 +10,8 @@
           "https://socrates-3d-lab-785cf.firebaseapp.com/__/auth/handler",
           "https://socrates-red.vercel.app/__/auth/handler",
           "https://socrates-red.vercel.app",
+          "https://ryze2026.vercel.app/__/auth/handler",
+          "https://ryze2026.vercel.app",
           "http://localhost:3000"
         ]
       }
