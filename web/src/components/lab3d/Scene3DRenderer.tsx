@@ -1105,8 +1105,8 @@ export function Scene3DRenderer({
         )}
 
         {/* Translucent Floating Single-Row Controls Dock (maximizes 3D viewport area) */}
-        <div className="pointer-events-auto absolute inset-x-2.5 bottom-2.5 z-20 flex items-center justify-between gap-1.5 overflow-x-auto whitespace-nowrap rounded-xl border border-white/10 bg-[#141519]/85 px-2 py-1.5 text-[10.5px] text-zinc-300 shadow-2xl backdrop-blur-md">
-          <div className="flex shrink-0 items-center gap-1">
+        <div className="pointer-events-auto absolute inset-x-2.5 bottom-2.5 z-20 flex items-center justify-between gap-1 overflow-x-auto whitespace-nowrap rounded-xl border border-white/10 bg-[#141519]/85 px-2 py-1 text-[10.5px] text-zinc-300 shadow-2xl backdrop-blur-md">
+          <div className="flex shrink-0 items-center gap-0.5">
             <button
               type="button"
               onClick={() => setIsAnimating(!isAnimating)}
@@ -1129,7 +1129,7 @@ export function Scene3DRenderer({
                 setSpeedMultiplier((s) => (s === 1 ? 2 : s === 2 ? 0.5 : 1))
               }
               title="Cycle 3D animation speed"
-              className="rounded-full bg-[#1C1E24] px-2 py-1 font-medium tabular-nums text-zinc-300 hover:bg-[#252832] hover:text-white"
+              className="rounded-full bg-[#1C1E24] px-1.5 py-1 font-medium tabular-nums text-zinc-300 hover:bg-[#252832] hover:text-white"
             >
               {speedMultiplier}x
             </button>
@@ -1137,7 +1137,7 @@ export function Scene3DRenderer({
             <button
               type="button"
               onClick={() => setShowLabels(!showLabels)}
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium ${
+              className={`inline-flex items-center gap-1 rounded-full px-1.5 py-1 font-medium ${
                 showLabels
                   ? "bg-[#252A38] text-white"
                   : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
@@ -1150,7 +1150,7 @@ export function Scene3DRenderer({
             <button
               type="button"
               onClick={() => setCutawayActive(!cutawayActive)}
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium ${
+              className={`inline-flex items-center gap-1 rounded-full px-1.5 py-1 font-medium ${
                 cutawayActive
                   ? "bg-[#252A38] text-white"
                   : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
@@ -1167,7 +1167,7 @@ export function Scene3DRenderer({
             <button
               type="button"
               onClick={togglePinComparison}
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium ${
+              className={`inline-flex items-center gap-1 rounded-full px-1.5 py-1 font-medium ${
                 previousLabParams
                   ? "bg-[#252A38] text-sky-200"
                   : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
@@ -1178,9 +1178,12 @@ export function Scene3DRenderer({
               Ghost
             </button>
 
-            <label className="flex items-center gap-1 rounded-full bg-[#1C1E24] px-2 py-1">
+            <label
+              className="flex items-center gap-1 rounded-full bg-[#1C1E24] px-2 py-1"
+              title="Explode assembly parts"
+            >
               <Layers className="h-3 w-3 text-zinc-400" />
-              <span>Explode</span>
+              <span className="hidden xl:inline">Explode</span>
               <input
                 type="range"
                 aria-label="Explode view factor"
@@ -1189,7 +1192,7 @@ export function Scene3DRenderer({
                 step={5}
                 value={Math.round(explodeFactor * 100)}
                 onChange={(e) => setExplodeFactor(Number(e.target.value) / 100)}
-                className="w-11 accent-[#0266FF]"
+                className="w-9 accent-[#0266FF]"
               />
               <span className="w-6 text-right tabular-nums text-zinc-200">
                 {Math.round(explodeFactor * 100)}%
@@ -1197,13 +1200,13 @@ export function Scene3DRenderer({
             </label>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5">
             {cameraPresetKeys.slice(0, 4).map((preset) => (
               <button
                 key={preset}
                 type="button"
                 onClick={() => setCameraPreset(preset)}
-                className={`rounded-full px-2 py-1 font-medium capitalize transition-colors ${
+                className={`rounded-full px-1.5 py-1 font-medium capitalize transition-colors ${
                   cameraPreset === preset
                     ? "bg-[#0266FF] text-white"
                     : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
@@ -1216,7 +1219,7 @@ export function Scene3DRenderer({
               type="button"
               onClick={resetCameraView}
               title="Reset camera view"
-              className="inline-flex items-center gap-1 rounded-full bg-[#1C1E24] px-2 py-1 text-zinc-300 hover:bg-[#252832] hover:text-white"
+              className="inline-flex items-center gap-1 rounded-full bg-[#1C1E24] px-1.5 py-1 text-zinc-300 hover:bg-[#252832] hover:text-white"
             >
               <RotateCcw className="h-3 w-3" />
               Reset
