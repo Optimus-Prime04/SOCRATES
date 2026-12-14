@@ -214,7 +214,7 @@ export function buildHarmonicOscillatorSpec(topic: string): UnifiedModuleSpec {
           shape: "cylinder",
           position: [-2.7, 1.4, 0],
           position_expr: [
-            "-4.0 + 0.5 * (2.2 + amp_m * cos(progress * 2 * pi))",
+            "-4.01 + 0.5 * (2.21 - 0.5 * (0.52 + 0.055 * mass_kg) + amp_m * cos(progress * 2 * pi))",
             "1.4",
             "0",
           ],
@@ -223,7 +223,7 @@ export function buildHarmonicOscillatorSpec(topic: string): UnifiedModuleSpec {
           scale: [0.28, 2.2, 0.28],
           scale_expr: [
             "0.24 + 0.002 * k_spring",
-            "2.2 + amp_m * cos(progress * 2 * pi)",
+            "2.21 - 0.5 * (0.52 + 0.055 * mass_kg) + amp_m * cos(progress * 2 * pi)",
             "0.24 + 0.002 * k_spring",
           ],
           color: "#38BDF8",
@@ -273,6 +273,20 @@ export function buildHarmonicOscillatorSpec(topic: string): UnifiedModuleSpec {
         },
       ],
       parametric_curves: [
+        {
+          id: "dashed_shm_equilibrium",
+          label: "Mean Equilibrium Position (x = 0)",
+          t_min_expr: "0",
+          t_max_expr: "1",
+          samples: 20,
+          x_expr: "-1.8",
+          y_expr: "0.35 + 2.1 * t",
+          z_expr: "0",
+          color: "#94A3B8",
+          line_width: 2,
+          marker_sphere: false,
+          marker_color: "#94A3B8",
+        },
         {
           id: "shm_curve",
           label: "x(t) Harmonic Waveform",

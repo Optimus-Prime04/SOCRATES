@@ -158,29 +158,24 @@ export function RealisticPartMesh({
 
   // Specialized disposable procedural geometries
   const torusHelixGeom = useMemo(() => {
-    if (
-      part.id === "heating_coil" ||
-      part.id.startsWith("coil_ring") ||
-      part.id === "catalyst_ring"
-    ) {
-      return buildHelixOnTorusGeometry(
-        1.0,
-        part.id === "heating_coil" ? 0.24 : 0.2,
-        part.id === "heating_coil" ? 16 : 12,
-        part.id === "heating_coil" ? 0.068 : 0.06,
-      );
+    if (part.id === "catalyst_ring") {
+      return buildHelixOnTorusGeometry(1.0, 0.2, 12, 0.06);
     }
     return null;
   }, [part.id]);
 
   const axialHelixGeom = useMemo(() => {
-    if (part.id === "spring_coil" || part.id === "inductor_coil") {
-      return buildAxialHelixGeometry(
-        part.id === "inductor_coil" ? 12 : 9,
-        0.72,
-        0.92,
-        0.1,
-      );
+    if (part.id === "coil_ring_center") {
+      return buildAxialHelixGeometry(22, 0.56, 3.85, 0.052);
+    }
+    if (part.id === "heating_coil") {
+      return buildAxialHelixGeometry(12, 0.36, 1.35, 0.052);
+    }
+    if (part.id === "inductor_coil") {
+      return buildAxialHelixGeometry(12, 0.28, 1.25, 0.045);
+    }
+    if (part.id === "spring_coil") {
+      return buildAxialHelixGeometry(10, 0.72, 0.96, 0.09);
     }
     return null;
   }, [part.id]);
@@ -268,9 +263,11 @@ export function RealisticPartMesh({
       }
     }
 
-    // Dynamic index of refraction (IOR) on Snell's optical glass slab
+    // Dynamic optical glass density highlight on Snell's prism slab without culling internal rays
     if (glassMatRef.current && typeof activeParams.n2 === "number") {
-      glassMatRef.current.ior = Math.max(1.05, Math.min(2.6, activeParams.n2));
+      glassMatRef.current.opacity = cutawayActive
+        ? 0.14
+        : Math.min(0.36, 0.16 + (activeParams.n2 - 1.0) * 0.12);
     }
   });
 
@@ -364,13 +361,13 @@ export function RealisticPartMesh({
       );
     }
 
-    // 2. Incandescent 3D Helical Nichrome Heating Coil
-    if (part.id === "heating_coil" && torusHelixGeom) {
+    // 2. Incandescent 3D Vertical Helical Nichrome Heating Coil
+    if (part.id === "heating_coil" && axialHelixGeom) {
       return (
         <group>
-          {/* White alumina ceramic support ring */}
+          {/* White alumina ceramic core cylinder */}
           <mesh castShadow receiveShadow>
-            <torusGeometry args={[1.0, 0.12, 24, 64]} />
+            <cylinderGeometry args={[0.25, 0.25, 1.42, 32]} />
             <meshPhysicalMaterial
               color="#E2E8F0"
               metalness={0.08}
@@ -380,8 +377,8 @@ export function RealisticPartMesh({
               transparent={effectiveOpacity < 1}
             />
           </mesh>
-          {/* True 3D spiral nichrome heating wire */}
-          <mesh geometry={torusHelixGeom} castShadow>
+          {/* True 3D 12-turn spiral nichrome heating wire */}
+          <mesh geometry={axialHelixGeom} castShadow>
             <meshPhysicalMaterial
               ref={heatMatRef}
               color="#F59E0B"
@@ -393,8 +390,8 @@ export function RealisticPartMesh({
             />
           </mesh>
           {/* Twin brass binding lugs */}
-          <mesh position={[0, 1.02, 0]} castShadow>
-            <boxGeometry args={[0.26, 0.22, 0.34]} />
+          <mesh position={[0, 0.72, 0]} castShadow>
+            <cylinderGeometry args={[0.3, 0.3, 0.14, 24]} />
             <meshPhysicalMaterial
               color="#D97706"
               metalness={0.9}
@@ -403,8 +400,8 @@ export function RealisticPartMesh({
               bumpScale={0.02}
             />
           </mesh>
-          <mesh position={[0, -1.02, 0]} castShadow>
-            <boxGeometry args={[0.26, 0.22, 0.34]} />
+          <mesh position={[0, -0.72, 0]} castShadow>
+            <cylinderGeometry args={[0.3, 0.3, 0.14, 24]} />
             <meshPhysicalMaterial
               color="#D97706"
               metalness={0.9}
@@ -424,30 +421,85 @@ export function RealisticPartMesh({
       );
     }
 
-    // 3. Optical Crown Glass Prism Block (Snell's Law)
+    // 2b. Inline Series Bench Ammeter Dial & Optical Laser Diode Housing
+    if (part.id === "circuit_ammeter") {
+      return (
+        <group>
+          <mesh castShadow>
+            <cylinderGeometry args={[1, 1, 1, 36]} />
+            <meshPhysicalMaterial
+              ref={primaryMatRef}
+              color="#1E293B"
+              metalness={0.85}
+              roughness={0.26}
+              clearcoat={0.4}
+            />
+          </mesh>
+          <mesh position={[0, 0.52, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.88, 0.08, 16, 40]} />
+            <meshStandardMaterial color="#38BDF8" emissive="#0EA5E9" emissiveIntensity={0.8} />
+          </mesh>
+          <mesh position={[0, 0.52, 0]}>
+            <cylinderGeometry args={[0.78, 0.78, 0.04, 32]} />
+            <meshStandardMaterial color="#0F172A" />
+          </mesh>
+          <mesh position={[0.14, 0.56, 0]} rotation={[0, 0, -0.5]}>
+            <boxGeometry args={[0.08, 0.04, 0.58]} />
+            <meshStandardMaterial color="#F43F5E" emissive="#E11D48" emissiveIntensity={1.1} />
+          </mesh>
+        </group>
+      );
+    }
+
+    if (part.id === "laser_emitter") {
+      return (
+        <group>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.85, 0.95, 1, 32]} />
+            <meshPhysicalMaterial
+              ref={primaryMatRef}
+              color="#334155"
+              metalness={0.9}
+              roughness={0.22}
+              clearcoat={0.5}
+              bumpMap={brushedBump}
+              bumpScale={0.015}
+            />
+          </mesh>
+          <mesh position={[0, -0.52, 0]}>
+            <cylinderGeometry args={[0.5, 0.7, 0.14, 24]} />
+            <meshPhysicalMaterial color="#F59E0B" metalness={0.92} roughness={0.2} />
+          </mesh>
+          <mesh position={[0, -0.6, 0]}>
+            <cylinderGeometry args={[0.25, 0.25, 0.06, 20]} />
+            <meshStandardMaterial color="#38BDF8" emissive="#22D3EE" emissiveIntensity={1.8} />
+          </mesh>
+        </group>
+      );
+    }
+
+    // 3. Crystal-Clear Rectangular Crown Glass Slab (zero transmission culling so refracted rays stay 100% sharp inside)
     if (part.id === "glass_block") {
       return (
         <group>
-          <mesh castShadow receiveShadow>
+          <mesh renderOrder={4}>
             <boxGeometry args={[1, 1, 1]} />
             <meshPhysicalMaterial
               ref={glassMatRef}
-              color="#BAE6FD"
-              transmission={effectiveWireframe ? 0 : 0.88}
-              thickness={1.5}
-              ior={1.52}
+              color="#7DD3FC"
               roughness={0.04}
-              metalness={0.0}
+              metalness={0.05}
               clearcoat={1.0}
-              clearcoatRoughness={0.03}
-              attenuationColor="#38BDF8"
-              attenuationDistance={2.8}
-              opacity={cutawayActive ? 0.22 : 1}
+              clearcoatRoughness={0.04}
+              envMapIntensity={1.35}
+              opacity={cutawayActive ? 0.14 : 0.22}
               transparent
+              depthWrite={false}
+              side={THREE.DoubleSide}
               wireframe={effectiveWireframe}
             />
           </mesh>
-          {/* Anodized optical frame rails on outer X edges */}
+          {/* Polished anodized optical slab end clamps */}
           <mesh position={[-0.495, 0, 0]}>
             <boxGeometry args={[0.02, 1.02, 1.02]} />
             <meshPhysicalMaterial
@@ -469,7 +521,33 @@ export function RealisticPartMesh({
       );
     }
 
-    // 4. Solenoid Copper Windings & Ferromagnetic Core
+    // 4. Continuous Multi-Turn Helical Copper Solenoid Winding & Translucent Core
+    if (part.id === "coil_ring_center" && axialHelixGeom) {
+      return (
+        <group>
+          <mesh geometry={axialHelixGeom} castShadow>
+            <meshPhysicalMaterial
+              ref={primaryMatRef}
+              color="#D97706"
+              emissive="#92400E"
+              emissiveIntensity={0.25}
+              metalness={0.92}
+              roughness={0.18}
+              clearcoat={0.65}
+              wireframe={effectiveWireframe}
+            />
+          </mesh>
+          {/* Twin brass feeder terminals on bottom front connecting toward DC cell */}
+          {[-1.85, 1.85].map((yEnd) => (
+            <mesh key={yEnd} position={[0.56, yEnd, 0]}>
+              <cylinderGeometry args={[0.09, 0.09, 0.24, 20]} />
+              <meshPhysicalMaterial color="#F59E0B" metalness={0.92} roughness={0.2} />
+            </mesh>
+          ))}
+        </group>
+      );
+    }
+
     if (
       (part.id.startsWith("coil_ring") || part.id === "catalyst_ring") &&
       torusHelixGeom
@@ -504,24 +582,23 @@ export function RealisticPartMesh({
     if (part.id === "iron_core") {
       return (
         <group>
-          <mesh castShadow receiveShadow>
+          <mesh castShadow receiveShadow renderOrder={3}>
             <cylinderGeometry args={[0.92, 0.92, 0.96, 48]} />
             <meshPhysicalMaterial
               ref={primaryMatRef}
-              color="#64748B"
-              metalness={0.88}
-              roughness={0.28}
-              clearcoat={0.35}
-              bumpMap={brushedBump}
-              bumpScale={0.02}
+              color="#94A3B8"
+              metalness={0.35}
+              roughness={0.18}
+              clearcoat={0.85}
               opacity={effectiveOpacity}
               transparent={effectiveOpacity < 1}
+              depthWrite={effectiveOpacity >= 0.9}
               wireframe={effectiveWireframe}
             />
           </mesh>
           {[-0.47, 0.47].map((yPos) => (
             <mesh key={yPos} position={[0, yPos, 0]} castShadow>
-              <cylinderGeometry args={[1.02, 1.02, 0.06, 48]} />
+              <cylinderGeometry args={[1.05, 1.05, 0.05, 48]} />
               <meshPhysicalMaterial
                 color="#94A3B8"
                 metalness={0.94}
@@ -678,23 +755,20 @@ export function RealisticPartMesh({
       );
     }
 
-    // 8. Double-Convex Optical Lens inside Gimbal Bezel
+    // 8. Double-Convex Crystal Lens inside Gimbal Bezel (depthWrite=false so Center Ray is sharp inside!)
     if (part.id === "convex_lens" && lensGeom) {
       return (
         <group>
-          <mesh geometry={lensGeom} castShadow>
+          <mesh geometry={lensGeom} renderOrder={4}>
             <meshPhysicalMaterial
               ref={primaryMatRef}
-              color="#E0F2FE"
-              transmission={effectiveWireframe ? 0 : 0.9}
-              thickness={1.4}
-              ior={1.56}
-              roughness={0.02}
-              metalness={0.0}
+              color="#7DD3FC"
+              roughness={0.04}
+              metalness={0.04}
               clearcoat={1.0}
-              attenuationColor="#38BDF8"
-              attenuationDistance={3.0}
+              opacity={cutawayActive ? 0.14 : 0.26}
               transparent
+              depthWrite={false}
               wireframe={effectiveWireframe}
             />
           </mesh>
@@ -707,6 +781,78 @@ export function RealisticPartMesh({
               roughness={0.28}
               bumpMap={knurlBump}
               bumpScale={0.02}
+            />
+          </mesh>
+        </group>
+      );
+    }
+
+    // 8b. Textbook Optical Arrow Pins (object_pin & image_pin) & Two-Plate AC Capacitor
+    if (part.id === "object_pin" || part.id === "image_pin") {
+      const isObj = part.id === "object_pin";
+      const col = isObj ? "#10B981" : "#F59E0B";
+      const emCol = isObj ? "#059669" : "#D97706";
+      return (
+        <group>
+          <mesh position={[0, -0.08, 0]} castShadow>
+            <cylinderGeometry args={[0.65, 0.65, 0.84, 24]} />
+            <meshPhysicalMaterial
+              ref={primaryMatRef}
+              color={col}
+              emissive={emCol}
+              emissiveIntensity={0.45}
+              metalness={0.25}
+              roughness={0.22}
+            />
+          </mesh>
+          <mesh position={[0, 0.42, 0]} castShadow>
+            <coneGeometry args={[1.8, 0.24, 24]} />
+            <meshPhysicalMaterial
+              color={col}
+              emissive={emCol}
+              emissiveIntensity={0.65}
+              metalness={0.3}
+              roughness={0.2}
+            />
+          </mesh>
+        </group>
+      );
+    }
+
+    if (part.id === "cap_plate") {
+      return (
+        <group>
+          {/* Parallel copper plates */}
+          <mesh position={[0, 0.34, 0]} castShadow>
+            <boxGeometry args={[1, 0.2, 1]} />
+            <meshPhysicalMaterial
+              ref={primaryMatRef}
+              color="#D97706"
+              metalness={0.9}
+              roughness={0.2}
+              bumpMap={brushedBump}
+              bumpScale={0.015}
+            />
+          </mesh>
+          <mesh position={[0, -0.34, 0]} castShadow>
+            <boxGeometry args={[1, 0.2, 1]} />
+            <meshPhysicalMaterial
+              color="#3B82F6"
+              metalness={0.85}
+              roughness={0.22}
+              bumpMap={brushedBump}
+              bumpScale={0.015}
+            />
+          </mesh>
+          {/* Dielectric spacer */}
+          <mesh>
+            <boxGeometry args={[0.92, 0.48, 0.92]} />
+            <meshPhysicalMaterial
+              color="#93C5FD"
+              roughness={0.12}
+              transparent
+              opacity={0.24}
+              depthWrite={false}
             />
           </mesh>
         </group>
@@ -886,21 +1032,24 @@ export function RealisticPartMesh({
     }
 
     // 11. Capacitive Plates / Dielectric Slab / Chemical Kinetics Tray
-    if (part.id === "dielectric_core" || part.id === "reactant_pool") {
+    if (
+      part.id === "dielectric_core" ||
+      part.id === "reactant_pool" ||
+      part.id === "product_pool"
+    ) {
       return (
-        <mesh castShadow receiveShadow>
+        <mesh castShadow receiveShadow renderOrder={3}>
           <boxGeometry args={[1, 1, 1]} />
           <meshPhysicalMaterial
             ref={primaryMatRef}
             map={contourTex}
             color={contourTex ? "#FFFFFF" : part.color}
-            transmission={0.35}
-            thickness={1.0}
-            roughness={0.16}
-            metalness={0.15}
-            clearcoat={0.9}
-            opacity={cutawayActive ? 0.35 : 0.86}
+            roughness={0.18}
+            metalness={0.18}
+            clearcoat={0.85}
+            opacity={cutawayActive ? 0.25 : 0.72}
             transparent
+            depthWrite={false}
             wireframe={effectiveWireframe}
           />
         </mesh>
@@ -953,13 +1102,11 @@ export function RealisticPartMesh({
           color={part.color}
           opacity={effectiveOpacity}
           transparent={effectiveOpacity < 1 || isGlassLike}
+          depthWrite={effectiveOpacity >= 0.9 && !isGlassLike}
           metalness={part.metalness}
           roughness={Math.max(0.06, part.roughness)}
           clearcoat={part.metalness > 0.35 || isGlassLike ? 0.68 : 0.35}
           clearcoatRoughness={0.22}
-          transmission={isGlassLike ? 0.55 : 0}
-          ior={1.45}
-          thickness={isGlassLike ? 1.1 : 0}
           envMapIntensity={1.25}
           bumpMap={useBrushed ? brushedBump : undefined}
           bumpScale={useBrushed ? 0.014 : 0}

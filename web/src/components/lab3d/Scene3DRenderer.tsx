@@ -418,11 +418,24 @@ function DynamicCurve({
     return Math.hypot(first[0] - last[0], first[1] - last[1], first[2] - last[2]) < 0.28;
   }, [points]);
 
+  const isDashedGuide = curve.id.startsWith("dashed_");
+  const isOpticalBeam =
+    curve.id.includes("beam") || curve.id.startsWith("ray_");
+  const isBohrRefRing = curve.id.startsWith("shell_");
+
   const tubeGeometry = useMemo(() => {
-    if (points.length < 2) return null;
+    if (isDashedGuide || points.length < 2) return null;
     const vecs = points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
     const spline = new THREE.CatmullRomCurve3(vecs, isClosedLoop);
-    const radius = isHighlighted ? 0.045 : 0.032;
+    const radius = isBohrRefRing
+      ? 0.015
+      : isOpticalBeam
+        ? isHighlighted
+          ? 0.048
+          : 0.036
+        : isHighlighted
+          ? 0.044
+          : 0.028;
     return new THREE.TubeGeometry(
       spline,
       Math.max(32, Math.min(140, points.length)),
@@ -430,7 +443,7 @@ function DynamicCurve({
       12,
       isClosedLoop,
     );
-  }, [isClosedLoop, isHighlighted, points]);
+  }, [isBohrRefRing, isClosedLoop, isDashedGuide, isHighlighted, isOpticalBeam, points]);
 
   useEffect(() => {
     return () => {
@@ -472,27 +485,52 @@ function DynamicCurve({
           opacity={0.55}
         />
       )}
-      {tubeGeometry && (
-        <mesh geometry={tubeGeometry} castShadow>
-          <meshPhysicalMaterial
-            color={curve.color}
-            emissive={curve.color}
-            emissiveIntensity={isHighlighted ? 0.95 : 0.42}
-            metalness={0.35}
-            roughness={0.18}
-            clearcoat={0.9}
-            transparent
-            opacity={0.86}
-          />
-        </mesh>
+      {isDashedGuide ? (
+        <Line
+          points={points}
+          color={curve.color}
+          lineWidth={2}
+          dashed
+          dashSize={0.18}
+          gapSize={0.12}
+          transparent
+          opacity={0.75}
+        />
+      ) : (
+        <>
+          {tubeGeometry && (
+            <mesh geometry={tubeGeometry} castShadow={!isOpticalBeam && !isBohrRefRing}>
+              <meshPhysicalMaterial
+                color={curve.color}
+                emissive={curve.color}
+                emissiveIntensity={
+                  isOpticalBeam
+                    ? 1.35
+                    : isBohrRefRing
+                      ? 0.25
+                      : isHighlighted
+                        ? 0.95
+                        : 0.45
+                }
+                metalness={isOpticalBeam ? 0.1 : 0.35}
+                roughness={0.18}
+                clearcoat={0.9}
+                transparent={!isOpticalBeam}
+                opacity={isOpticalBeam ? 1 : isBohrRefRing ? 0.48 : 0.9}
+              />
+            </mesh>
+          )}
+          {!isBohrRefRing && (
+            <Line
+              points={points}
+              color="#FFFFFF"
+              lineWidth={isOpticalBeam ? 1.8 : 1.1}
+              transparent
+              opacity={isOpticalBeam ? 0.85 : 0.45}
+            />
+          )}
+        </>
       )}
-      <Line
-        points={points}
-        color="#FFFFFF"
-        lineWidth={1.2}
-        transparent
-        opacity={0.45}
-      />
       {curve.marker_sphere &&
         tracerOffsets.map((offset, idx) => (
           <group

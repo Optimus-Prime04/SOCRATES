@@ -346,10 +346,10 @@
       },
       {
         "id": "vec_gravity",
-        "label": "g",
+        "label": "g (Downward)",
         "origin_expr": [
-          "-4.5 + 0.14 * (v0^2 * sin(2 * theta_deg * pi / 180) / (2 * g)) + 0.9",
-          "0.55 + 0.14 * ((v0 * sin(theta_deg * pi / 180))^2 / (2 * g)) + 1.4",
+          "-4.5 + 0.14 * (v0 * cos(theta_deg * pi / 180) * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g))",
+          "0.55 + 0.14 * (v0 * sin(theta_deg * pi / 180) * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g) - 0.5 * g * (progress * 2 * v0 * sin(theta_deg * pi / 180) / g)^2)",
           "0"
         ],
         "direction_expr": ["0", "-g", "0"],

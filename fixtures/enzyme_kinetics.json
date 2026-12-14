@@ -286,6 +286,20 @@
     ],
     "parametric_curves": [
       {
+        "id": "dashed_vmax_ceiling",
+        "label": "Vmax Saturation Ceiling",
+        "t_min_expr": "0",
+        "t_max_expr": "40",
+        "samples": 40,
+        "x_expr": "0.6 + (t / 40) * 4.2",
+        "y_expr": "0.35 + 2.4 * (Vmax / 100)",
+        "z_expr": "0",
+        "color": "#94A3B8",
+        "line_width": 2,
+        "marker_sphere": false,
+        "marker_color": "#94A3B8"
+      },
+      {
         "id": "mm_curve",
         "label": "Michaelis-Menten Curve",
         "t_min_expr": "0",
