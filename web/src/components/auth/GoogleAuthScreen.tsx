@@ -703,7 +703,7 @@ export function GoogleAuthScreen() {
           preload="auto"
           poster="/images/login-video-poster.jpg"
           aria-label="Student sketching physics and geometry diagrams on graph paper"
-          className="h-full w-full object-cover object-center"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         >
           <source src="/videos/login-hero.mp4" type="video/mp4" />
         </video>
