@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import {
   ENV_FIREBASE_CONFIG,
   getFirebaseAuthInstance,
+  markPendingFirebaseSignOut,
   registerWithFirebaseEmailPassword,
   sendFirebasePasswordReset,
   signInWithFirebaseEmailPassword,
@@ -216,6 +217,7 @@ export function GoogleAuthScreen() {
   const handleGoogleContinue = async () => {
     setAuthError(null);
     setInfoNotice(null);
+    markPendingFirebaseSignOut(false);
 
     if (firebaseConfig) {
       const fbAuth = getFirebaseAuthInstance(firebaseConfig);
@@ -294,6 +296,7 @@ export function GoogleAuthScreen() {
   const handleInstantDemo = () => {
     setAuthError(null);
     setInfoNotice(null);
+    markPendingFirebaseSignOut(false);
     signInWithSession({
       access_token: "judge_demo_session",
       user: {
@@ -339,6 +342,7 @@ export function GoogleAuthScreen() {
 
     setAuthError(null);
     setInfoNotice(null);
+    markPendingFirebaseSignOut(false);
     setBusy(true);
 
     try {

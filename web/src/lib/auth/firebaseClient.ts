@@ -49,6 +49,29 @@ export const ENV_FIREBASE_CONFIG: FirebaseWebConfig | null = (() => {
 
 let cachedApp: FirebaseApp | null = null;
 let cachedAuth: Auth | null = null;
+const FORCE_FB_SIGNOUT_KEY = "socrates_force_fb_signout_v1";
+
+export function markPendingFirebaseSignOut(pending: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (pending) {
+      window.sessionStorage.setItem(FORCE_FB_SIGNOUT_KEY, "1");
+    } else {
+      window.sessionStorage.removeItem(FORCE_FB_SIGNOUT_KEY);
+    }
+  } catch {
+    // Ignore storage unavailability
+  }
+}
+
+export function hasPendingFirebaseSignOut(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(FORCE_FB_SIGNOUT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export function resolveFirebaseConfig(
   runtimeConfig?: FirebaseWebConfig | null,
@@ -143,13 +166,16 @@ export async function sendFirebasePasswordReset(
 
 export async function signOutFirebaseIfActive(): Promise<void> {
   if (typeof window === "undefined") return;
+  markPendingFirebaseSignOut(true);
   try {
     if (cachedAuth) {
       await signOut(cachedAuth);
+      markPendingFirebaseSignOut(false);
     } else if (getApps().length > 0) {
       await signOut(getAuth(getApp()));
+      markPendingFirebaseSignOut(false);
     }
   } catch {
-    // Ignore when Firebase isn't initialized
+    // Keep pending flag if signOut failed before init
   }
 }

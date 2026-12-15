@@ -238,4 +238,83 @@ describe("Hackathon-Winning Features: Instant Judge Demo, What-If Scenarios & Ma
     fireEvent.keyDown(window, { key: "g" });
     expect(useStudioStore.getState().previous_lab_params).not.toBeNull();
   });
+
+  it("signs out cleanly from GradeSelectScreen back to Welcome back without getting re-hydrated", async () => {
+    const meDeferred: { resolve?: (val: Response) => void } = {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/api/auth/me")) {
+          return await new Promise<Response>((res) => {
+            meDeferred.resolve = res;
+          });
+        }
+        if (url.endsWith("/api/auth/config")) {
+          return new Response(
+            JSON.stringify({
+              firebase_enabled: false,
+              google_oauth_enabled: false,
+              google_client_id: "",
+              modes: ["credentials"],
+              realtime_stream: false,
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }),
+    );
+
+    window.localStorage.setItem(
+      "socrates_auth_session_v2",
+      JSON.stringify({
+        access_token: "stale_token_123",
+        user: {
+          id: "u1",
+          name: "Ananya Iyer",
+          email: "ananya@test.dev",
+          avatar_url: null,
+          provider: "credentials",
+        },
+        selected_grade: null,
+        progress: {},
+      }),
+    );
+
+    render(<HomePage />);
+    await waitFor(() => {
+      expect(screen.getByText(/Choose your grade focus/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Sign out/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Welcome back")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Instant Judge Demo/i }),
+      ).toBeInTheDocument();
+    });
+
+    // Simulate delayed /api/auth/me response arriving AFTER sign out
+    meDeferred.resolve?.(
+      new Response(
+        JSON.stringify({
+          user: {
+            id: "u1",
+            name: "Ananya Iyer",
+            email: "ananya@test.dev",
+            avatar_url: null,
+            provider: "credentials",
+          },
+          selected_grade: 10,
+          progress: {},
+        }),
+        { status: 200 },
+      ),
+    );
+    await new Promise((r) => setTimeout(r, 30));
+
+    expect(screen.getByText("Welcome back")).toBeInTheDocument();
+  });
 });

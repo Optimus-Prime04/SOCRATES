@@ -54,6 +54,7 @@ export interface StudioState {
   auth_user: AuthUser | null;
   auth_progress: AuthProgressMap;
   realtime_auth_connected: boolean;
+  session_epoch: number;
   selected_grade: GradeLevel | null;
   active_screen: AppScreen;
   active_nav_tab: "explore" | "doubts" | "labs";
@@ -185,6 +186,7 @@ export function createStudioStore(
     auth_user: null,
     auth_progress: {},
     realtime_auth_connected: false,
+    session_epoch: 0,
     selected_grade: null,
     active_screen: "auth",
     active_nav_tab: "explore",
@@ -535,13 +537,14 @@ export function createStudioStore(
 
     signInWithSession: (session) => {
       persistAuthSession(session);
-      set({
+      set((state) => ({
+        session_epoch: state.session_epoch + 1,
         auth_token: session.access_token,
         auth_user: session.user,
         auth_progress: session.progress ?? {},
         selected_grade: session.selected_grade ?? null,
         active_screen: session.selected_grade ? "dashboard" : "grade_select",
-      });
+      }));
     },
 
     setRealtimeAuthConnected: (connected) =>
@@ -552,9 +555,11 @@ export function createStudioStore(
       if (event.event === "signed_out") {
         persistAuthSession(null);
         set({
+          session_epoch: state.session_epoch + 1,
           auth_token: null,
           auth_user: null,
           auth_progress: {},
+          selected_grade: null,
           realtime_auth_connected: false,
           active_screen: "auth",
         });
@@ -587,13 +592,15 @@ export function createStudioStore(
       const token = get().auth_token;
       void signOutFirebaseIfActive();
       void logoutSession(token);
-      set({
+      set((state) => ({
+        session_epoch: state.session_epoch + 1,
         auth_token: null,
         auth_user: null,
         auth_progress: {},
+        selected_grade: null,
         realtime_auth_connected: false,
         active_screen: "auth",
-      });
+      }));
     },
 
     selectGrade: (grade) => {

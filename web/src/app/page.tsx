@@ -30,6 +30,9 @@ import { GradeSelectScreen } from "@/components/onboarding/GradeSelectScreen";
 import { SocratesPanel } from "@/components/voice/SocratesPanel";
 import {
   getFirebaseAuthInstance,
+  hasPendingFirebaseSignOut,
+  markPendingFirebaseSignOut,
+  signOutFirebaseIfActive,
   subscribeFirebaseAuthState,
 } from "@/lib/auth/firebaseClient";
 import {
@@ -611,16 +614,23 @@ export default function HomePage() {
       active_screen: persisted.selected_grade ? "dashboard" : "grade_select",
     });
 
+    if (persisted.access_token === "judge_demo_session") {
+      return;
+    }
+
+    const hydrationEpoch = useStudioStore.getState().session_epoch;
     let active = true;
     void fetchCurrentSession(persisted.access_token)
       .then((verified) => {
         if (!active) return;
+        if (useStudioStore.getState().session_epoch !== hydrationEpoch) return;
         if (!verified) {
           persistAuthSession(null);
           useStudioStore.setState({
             auth_token: null,
             auth_user: null,
             auth_progress: {},
+            selected_grade: null,
             active_screen: "auth",
           });
           return;
@@ -653,13 +663,25 @@ export default function HomePage() {
     let unsubscribeFirebase: (() => void) | null = null;
     let lastSyncedUid: string | null = null;
 
-    void fetchAuthConfig().then((cfg) => {
+    void fetchAuthConfig().then(async (cfg) => {
       if (!active || !cfg.firebase_enabled) return;
       const fbAuth = getFirebaseAuthInstance(cfg.firebase_config);
       if (!fbAuth) return;
 
+      if (hasPendingFirebaseSignOut()) {
+        await signOutFirebaseIfActive();
+        markPendingFirebaseSignOut(false);
+        if (!active) return;
+      }
+
       unsubscribeFirebase = subscribeFirebaseAuthState(fbAuth, async (fbUser) => {
         if (!active) return;
+        if (hasPendingFirebaseSignOut()) {
+          await signOutFirebaseIfActive();
+          markPendingFirebaseSignOut(false);
+          return;
+        }
+
         const currentStore = useStudioStore.getState();
 
         if (!fbUser) {
@@ -670,13 +692,15 @@ export default function HomePage() {
               currentStore.auth_user.provider === "google")
           ) {
             persistAuthSession(null);
-            useStudioStore.setState({
+            useStudioStore.setState((s) => ({
+              session_epoch: s.session_epoch + 1,
               auth_token: null,
               auth_user: null,
               auth_progress: {},
+              selected_grade: null,
               realtime_auth_connected: false,
               active_screen: "auth",
-            });
+            }));
           }
           return;
         }
@@ -686,20 +710,34 @@ export default function HomePage() {
         }
         lastSyncedUid = fbUser.uid;
 
+        const syncEpoch = currentStore.session_epoch;
         try {
           const idToken = await fbUser.getIdToken();
           const session = await syncFirebaseTokenWithBackend(idToken);
-          if (active) {
-            currentStore.signInWithSession(session);
+          if (!active) return;
+          if (
+            useStudioStore.getState().session_epoch !== syncEpoch ||
+            hasPendingFirebaseSignOut()
+          ) {
+            return;
           }
+          useStudioStore.getState().signInWithSession(session);
         } catch {
+          if (
+            !active ||
+            useStudioStore.getState().session_epoch !== syncEpoch ||
+            hasPendingFirebaseSignOut()
+          ) {
+            return;
+          }
           // Graceful client-state session fallback if backend is restarting
+          const latestStore = useStudioStore.getState();
           const fallbackEmail = fbUser.email ?? `${fbUser.uid}@firebase.user`;
           const isGoogle = fbUser.providerData.some(
             (p) => p.providerId === "google.com",
           );
-          if (active && !currentStore.auth_user) {
-            currentStore.signInWithSession({
+          if (!latestStore.auth_user) {
+            latestStore.signInWithSession({
               access_token: "",
               user: {
                 id: fbUser.uid,
@@ -708,8 +746,8 @@ export default function HomePage() {
                 avatar_url: fbUser.photoURL,
                 provider: isGoogle ? "google" : "firebase",
               },
-              selected_grade: currentStore.selected_grade,
-              progress: currentStore.auth_progress,
+              selected_grade: latestStore.selected_grade,
+              progress: latestStore.auth_progress,
             });
           }
         }
@@ -724,7 +762,7 @@ export default function HomePage() {
 
   // Subscribe to real-time SSE + multi-tab auth sync stream whenever authenticated
   useEffect(() => {
-    if (!authToken) {
+    if (!authToken || authToken === "judge_demo_session") {
       setRealtimeAuthConnected(false);
       return;
     }
