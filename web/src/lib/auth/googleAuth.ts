@@ -292,7 +292,6 @@ export async function syncGradePreference(
   token: string,
   grade: GradeLevel,
 ): Promise<void> {
-  if (!token || token === "judge_demo_session") return;
   const res = await fetch(`${getBackendUrl()}/api/auth/profile`, {
     method: "PATCH",
     headers: {
@@ -315,7 +314,6 @@ export async function syncNodeProgress(
     evidence_quote?: string | null;
   },
 ): Promise<AuthProgressMap | null> {
-  if (!token || token === "judge_demo_session") return null;
   const res = await fetch(`${getBackendUrl()}/api/auth/progress`, {
     method: "PATCH",
     headers: {
@@ -333,7 +331,7 @@ export async function syncNodeProgress(
 export async function logoutSession(token: string | null): Promise<void> {
   persistAuthSession(null);
   broadcastAuthSync({ event: "signed_out" });
-  if (!token || token === "judge_demo_session") return;
+  if (!token) return;
   try {
     await fetch(`${getBackendUrl()}/api/auth/logout`, {
       method: "POST",
