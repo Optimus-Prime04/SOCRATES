@@ -3,7 +3,8 @@
 import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import katex from "katex";
-import { BookOpen, Lock, Maximize2, RotateCcw, X } from "lucide-react";
+import { BookOpen, Lock, Maximize2, RotateCcw, Sparkles, X } from "lucide-react";
+import { getWhatIfScenariosForModule } from "@/lib/curriculumScenarios";
 import { evaluateSourceEquations } from "@/lib/math/evalMath";
 import { useStudioStore } from "@/store/useStudioStore";
 
@@ -30,6 +31,7 @@ function LatexFormula({ latex }: { latex: string }) {
 export function EquationSidebar() {
   const moduleSpec = useStudioStore((s) => s.module_spec);
   const labParams = useStudioStore((s) => s.lab_params);
+  const previousLabParams = useStudioStore((s) => s.previous_lab_params);
   const lastParamSource = useStudioStore((s) => s.last_param_source);
   const highlightedVariable = useStudioStore((s) => s.highlighted_variable);
   const paramChangeReason = useStudioStore((s) => s.param_change_reason);
@@ -37,8 +39,14 @@ export function EquationSidebar() {
   const selectedNodeId = useStudioStore((s) => s.selected_node_id);
   const missionLocked = useStudioStore((s) => s.mission_locked);
   const setManualParam = useStudioStore((s) => s.setManualParam);
+  const applyScenarioPreset = useStudioStore((s) => s.applyScenarioPreset);
   const resetLabParams = useStudioStore((s) => s.resetLabParams);
   const [photoZoomOpen, setPhotoZoomOpen] = useState(false);
+
+  const scenarios = useMemo(
+    () => getWhatIfScenariosForModule(moduleSpec),
+    [moduleSpec],
+  );
 
   const evaluatedEquations = useMemo(
     () => evaluateSourceEquations(moduleSpec.source_equations, labParams),
@@ -163,6 +171,48 @@ export function EquationSidebar() {
         </div>
       </div>
 
+      {/* What-If Quick Experiment Scenarios */}
+      {scenarios.length > 0 && (
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <h2 className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-300">
+              <Sparkles className="h-3 w-3 text-[#60A5FA]" />
+              What-If Experiments
+            </h2>
+            <span className="text-[10px] text-zinc-500">1-click compare</span>
+          </div>
+          <div className="grid grid-cols-3 gap-1">
+            {scenarios.map((sc) => {
+              const isActive = Object.entries(sc.params).every(
+                ([k, v]) => Math.abs((labParams[k] ?? v) - v) < 0.05,
+              );
+              return (
+                <button
+                  key={sc.id}
+                  type="button"
+                  disabled={missionLocked}
+                  onClick={() =>
+                    applyScenarioPreset(sc.params, sc.highlight_var, sc.reason)
+                  }
+                  className={`flex flex-col items-start rounded-lg px-2 py-1.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
+                    isActive
+                      ? "bg-[#1F2536] ring-1 ring-[#0266FF]/75 text-white"
+                      : "bg-[#1A1C21] text-zinc-300 hover:bg-[#22252F] hover:text-white"
+                  }`}
+                >
+                  <span className="w-full truncate text-[10.5px] font-semibold leading-tight">
+                    {sc.label}
+                  </span>
+                  <span className="mt-0.5 text-[9.5px] text-zinc-400">
+                    {sc.badge}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Parameter Sliders */}
       <div className="flex-1">
         <div className="mb-2 flex items-center justify-between gap-2">
@@ -193,8 +243,8 @@ export function EquationSidebar() {
           </div>
         </div>
 
-        {paramChangeReason && lastParamSource === "voice_agent" && (
-          <p className="mb-2 rounded-xl bg-[#0266FF]/10 px-3 py-2 text-[11.5px] leading-snug text-zinc-200">
+        {paramChangeReason && (
+          <p className="mb-2 rounded-xl border border-[#0266FF]/20 bg-[#0266FF]/10 px-3 py-2 text-[11px] leading-snug text-zinc-200">
             {paramChangeReason}
           </p>
         )}
@@ -202,6 +252,9 @@ export function EquationSidebar() {
         <div className="space-y-2">
           {moduleSpec.variables.map((variable) => {
             const val = labParams[variable.id] ?? variable.default;
+            const prevVal = previousLabParams?.[variable.id];
+            const changedFromPrev =
+              typeof prevVal === "number" && Math.abs(prevVal - val) >= 0.01;
             const isHighlighted =
               highlightedVariable === variable.id ||
               nodeLinkedVars.has(variable.id);
@@ -219,10 +272,17 @@ export function EquationSidebar() {
                     {variable.label}{" "}
                     <span className="text-zinc-500">({variable.symbol})</span>
                   </span>
-                  <span className="font-semibold tabular-nums text-[#F4F4F5]">
-                    {val}{" "}
-                    <span className="font-normal text-zinc-400">
-                      {variable.unit}
+                  <span className="flex items-center gap-1.5 font-semibold tabular-nums text-[#F4F4F5]">
+                    {changedFromPrev && (
+                      <span className="text-[10px] font-normal text-zinc-400 line-through">
+                        {prevVal}
+                      </span>
+                    )}
+                    <span>
+                      {val}{" "}
+                      <span className="font-normal text-zinc-400">
+                        {variable.unit}
+                      </span>
                     </span>
                   </span>
                 </div>

@@ -87,10 +87,16 @@ export interface StudioState {
   transcript: TranscriptEntry[];
   tool_audit_log: ToolAuditEntry[];
   theme_override: ThemePalette | null;
+  showcase_auto_start: boolean;
 
   // Actions
   loadModule: (spec: UnifiedModuleSpec) => void;
   setManualParam: (varId: string, value: number) => void;
+  applyScenarioPreset: (
+    params: Record<string, number>,
+    highlightVariable: string | null,
+    reason: string,
+  ) => void;
   applyVoiceParams: (
     params: Record<string, number>,
     highlightVariable: string | null,
@@ -136,7 +142,11 @@ export interface StudioState {
   openGradeSelector: () => void;
   setActiveScreen: (screen: AppScreen) => void;
   setActiveNavTab: (tab: "explore" | "doubts" | "labs") => void;
-  openLabModule: (spec: UnifiedModuleSpec) => void;
+  openLabModule: (
+    spec: UnifiedModuleSpec,
+    options?: { startShowcase?: boolean },
+  ) => void;
+  clearShowcaseAutoStart: () => void;
 }
 
 export function buildDefaultParams(spec: UnifiedModuleSpec): Record<string, number> {
@@ -216,6 +226,7 @@ export function createStudioStore(
     ],
     tool_audit_log: [],
     theme_override: null,
+    showcase_auto_start: false,
 
     loadModule: (spec) => {
       const parsed = UnifiedModuleSpecSchema.parse(spec);
@@ -263,6 +274,7 @@ export function createStudioStore(
         mission_predictions: {},
         mission_locked: false,
         theme_override: null,
+        showcase_auto_start: false,
         transcript: [
           {
             id: makeId("welcome"),
@@ -287,6 +299,24 @@ export function createStudioStore(
         last_param_source: "manual",
         highlighted_variable: varId,
         param_change_reason: null,
+      });
+    },
+
+    applyScenarioPreset: (params, highlightVariable, reason) => {
+      const { module_spec, lab_params, mission_locked } = get();
+      if (mission_locked) return;
+      const next = { ...lab_params };
+      for (const [key, val] of Object.entries(params)) {
+        if (module_spec.variables.some((v) => v.id === key)) {
+          next[key] = clampParam(module_spec, key, val);
+        }
+      }
+      set({
+        previous_lab_params: { ...lab_params },
+        lab_params: next,
+        last_param_source: "manual",
+        highlighted_variable: highlightVariable,
+        param_change_reason: reason,
       });
     },
 
@@ -590,10 +620,15 @@ export function createStudioStore(
 
     setActiveNavTab: (tab) => set({ active_nav_tab: tab }),
 
-    openLabModule: (spec) => {
+    openLabModule: (spec, options) => {
       get().loadModule(spec);
-      set({ active_screen: "lab" });
+      set({
+        active_screen: "lab",
+        showcase_auto_start: Boolean(options?.startShowcase),
+      });
     },
+
+    clearShowcaseAutoStart: () => set({ showcase_auto_start: false }),
   }));
 }
 
