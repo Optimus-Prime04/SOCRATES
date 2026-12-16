@@ -54,7 +54,6 @@ export interface StudioState {
   auth_user: AuthUser | null;
   auth_progress: AuthProgressMap;
   realtime_auth_connected: boolean;
-  session_epoch: number;
   selected_grade: GradeLevel | null;
   active_screen: AppScreen;
   active_nav_tab: "explore" | "doubts" | "labs";
@@ -88,16 +87,10 @@ export interface StudioState {
   transcript: TranscriptEntry[];
   tool_audit_log: ToolAuditEntry[];
   theme_override: ThemePalette | null;
-  showcase_auto_start: boolean;
 
   // Actions
   loadModule: (spec: UnifiedModuleSpec) => void;
   setManualParam: (varId: string, value: number) => void;
-  applyScenarioPreset: (
-    params: Record<string, number>,
-    highlightVariable: string | null,
-    reason: string,
-  ) => void;
   applyVoiceParams: (
     params: Record<string, number>,
     highlightVariable: string | null,
@@ -143,11 +136,7 @@ export interface StudioState {
   openGradeSelector: () => void;
   setActiveScreen: (screen: AppScreen) => void;
   setActiveNavTab: (tab: "explore" | "doubts" | "labs") => void;
-  openLabModule: (
-    spec: UnifiedModuleSpec,
-    options?: { startShowcase?: boolean },
-  ) => void;
-  clearShowcaseAutoStart: () => void;
+  openLabModule: (spec: UnifiedModuleSpec) => void;
 }
 
 export function buildDefaultParams(spec: UnifiedModuleSpec): Record<string, number> {
@@ -186,7 +175,6 @@ export function createStudioStore(
     auth_user: null,
     auth_progress: {},
     realtime_auth_connected: false,
-    session_epoch: 0,
     selected_grade: null,
     active_screen: "auth",
     active_nav_tab: "explore",
@@ -228,7 +216,6 @@ export function createStudioStore(
     ],
     tool_audit_log: [],
     theme_override: null,
-    showcase_auto_start: false,
 
     loadModule: (spec) => {
       const parsed = UnifiedModuleSpecSchema.parse(spec);
@@ -276,7 +263,6 @@ export function createStudioStore(
         mission_predictions: {},
         mission_locked: false,
         theme_override: null,
-        showcase_auto_start: false,
         transcript: [
           {
             id: makeId("welcome"),
@@ -301,24 +287,6 @@ export function createStudioStore(
         last_param_source: "manual",
         highlighted_variable: varId,
         param_change_reason: null,
-      });
-    },
-
-    applyScenarioPreset: (params, highlightVariable, reason) => {
-      const { module_spec, lab_params, mission_locked } = get();
-      if (mission_locked) return;
-      const next = { ...lab_params };
-      for (const [key, val] of Object.entries(params)) {
-        if (module_spec.variables.some((v) => v.id === key)) {
-          next[key] = clampParam(module_spec, key, val);
-        }
-      }
-      set({
-        previous_lab_params: { ...lab_params },
-        lab_params: next,
-        last_param_source: "manual",
-        highlighted_variable: highlightVariable,
-        param_change_reason: reason,
       });
     },
 
@@ -537,14 +505,13 @@ export function createStudioStore(
 
     signInWithSession: (session) => {
       persistAuthSession(session);
-      set((state) => ({
-        session_epoch: state.session_epoch + 1,
+      set({
         auth_token: session.access_token,
         auth_user: session.user,
         auth_progress: session.progress ?? {},
         selected_grade: session.selected_grade ?? null,
         active_screen: session.selected_grade ? "dashboard" : "grade_select",
-      }));
+      });
     },
 
     setRealtimeAuthConnected: (connected) =>
@@ -555,11 +522,9 @@ export function createStudioStore(
       if (event.event === "signed_out") {
         persistAuthSession(null);
         set({
-          session_epoch: state.session_epoch + 1,
           auth_token: null,
           auth_user: null,
           auth_progress: {},
-          selected_grade: null,
           realtime_auth_connected: false,
           active_screen: "auth",
         });
@@ -592,15 +557,13 @@ export function createStudioStore(
       const token = get().auth_token;
       void signOutFirebaseIfActive();
       void logoutSession(token);
-      set((state) => ({
-        session_epoch: state.session_epoch + 1,
+      set({
         auth_token: null,
         auth_user: null,
         auth_progress: {},
-        selected_grade: null,
         realtime_auth_connected: false,
         active_screen: "auth",
-      }));
+      });
     },
 
     selectGrade: (grade) => {
@@ -627,15 +590,10 @@ export function createStudioStore(
 
     setActiveNavTab: (tab) => set({ active_nav_tab: tab }),
 
-    openLabModule: (spec, options) => {
+    openLabModule: (spec) => {
       get().loadModule(spec);
-      set({
-        active_screen: "lab",
-        showcase_auto_start: Boolean(options?.startShowcase),
-      });
+      set({ active_screen: "lab" });
     },
-
-    clearShowcaseAutoStart: () => set({ showcase_auto_start: false }),
   }));
 }
 

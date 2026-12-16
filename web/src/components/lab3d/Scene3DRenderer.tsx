@@ -1014,7 +1014,6 @@ export function Scene3DRenderer({
             <button
               type="button"
               onClick={onToggleExpand}
-              title={isExpanded ? "Exit expanded 3D view (F / Esc)" : "Expand 3D view fullscreen (F)"}
               aria-label={isExpanded ? "Exit expanded 3D view" : "Expand 3D view"}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#141519]/85 px-2.5 py-1 text-[11px] font-medium text-zinc-200 shadow-md backdrop-blur-md transition-colors hover:bg-[#222530] hover:text-white"
             >
@@ -1211,7 +1210,7 @@ export function Scene3DRenderer({
                   ? "bg-[#252A38] text-sky-200"
                   : "bg-[#1C1E24] text-zinc-400 hover:text-zinc-200"
               }`}
-              title="Pin or clear dashed ghost comparison curve (G)"
+              title="Pin or clear dashed ghost comparison curve"
             >
               <GitCompare className="h-3 w-3" />
               Ghost
@@ -1219,7 +1218,7 @@ export function Scene3DRenderer({
 
             <label
               className="flex items-center gap-1 rounded-full bg-[#1C1E24] px-2 py-1"
-              title="Explode assembly parts (E)"
+              title="Explode assembly parts"
             >
               <Layers className="h-3 w-3 text-zinc-400" />
               <span className="hidden xl:inline">Explode</span>
@@ -1257,7 +1256,7 @@ export function Scene3DRenderer({
             <button
               type="button"
               onClick={resetCameraView}
-              title="Reset camera view (R)"
+              title="Reset camera view"
               className="inline-flex items-center gap-1 rounded-full bg-[#1C1E24] px-1.5 py-1 text-zinc-300 hover:bg-[#252832] hover:text-white"
             >
               <RotateCcw className="h-3 w-3" />

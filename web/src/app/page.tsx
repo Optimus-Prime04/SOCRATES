@@ -1,17 +1,15 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   ArrowLeft,
   Award,
   Box,
   CheckCircle2,
-  FileCheck2,
   LineChart,
   LogOut,
   Palette,
-  Play,
   SlidersHorizontal,
   Upload,
   X,
@@ -22,17 +20,12 @@ import { StudentDashboard } from "@/components/dashboard/StudentDashboard";
 import { ConceptGraphCanvas } from "@/components/graph/ConceptGraphCanvas";
 import { EquationSidebar } from "@/components/lab/EquationSidebar";
 import { LabSandbox } from "@/components/lab/LabSandbox";
-import { LiveShowcaseBar, type ShowcaseStage } from "@/components/lab/LiveShowcaseBar";
 import { PredictionMissionBanner } from "@/components/lab/PredictionMissionBanner";
-import { MasteryReportModal } from "@/components/modals/MasteryReportModal";
 import { TextbookUploadModal } from "@/components/modals/TextbookUploadModal";
 import { GradeSelectScreen } from "@/components/onboarding/GradeSelectScreen";
 import { SocratesPanel } from "@/components/voice/SocratesPanel";
 import {
   getFirebaseAuthInstance,
-  hasPendingFirebaseSignOut,
-  markPendingFirebaseSignOut,
-  signOutFirebaseIfActive,
   subscribeFirebaseAuthState,
 } from "@/lib/auth/firebaseClient";
 import {
@@ -49,8 +42,6 @@ import {
   CURATED_DISCIPLINE_PALETTES,
   guardThemePalette,
 } from "@/lib/theme/contrastGuard";
-import { getDemoMisconceptionScript } from "@/lib/voice/socratesEngine";
-import { dispatchSocratesToolCalls } from "@/lib/voice/toolDispatcher";
 import { useStudioStore } from "@/store/useStudioStore";
 
 const Scene3DRenderer = dynamic(
@@ -82,156 +73,22 @@ function LabStudioView() {
   const themeOverride = useStudioStore((s) => s.theme_override);
   const setThemeOverride = useStudioStore((s) => s.setThemeOverride);
   const toolAuditLog = useStudioStore((s) => s.tool_audit_log);
-  const showcaseAutoStart = useStudioStore((s) => s.showcase_auto_start);
-  const clearShowcaseAutoStart = useStudioStore(
-    (s) => s.clearShowcaseAutoStart,
-  );
-  const resetAllNodeStatuses = useStudioStore((s) => s.resetAllNodeStatuses);
-  const resetLabParams = useStudioStore((s) => s.resetLabParams);
-  const setCameraPreset = useStudioStore((s) => s.setCameraPreset);
-  const resetCameraView = useStudioStore((s) => s.resetCameraView);
-  const explodeFactor = useStudioStore((s) => s.explode_factor);
-  const setExplodeFactor = useStudioStore((s) => s.setExplodeFactor);
-  const setShow3DLabels = useStudioStore((s) => s.setShow3DLabels);
-  const togglePinComparison = useStudioStore((s) => s.togglePinComparison);
-  const appendTranscript = useStudioStore((s) => s.appendTranscript);
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
   const [remixIndex, setRemixIndex] = useState(0);
   const [sceneExpanded, setSceneExpanded] = useState(false);
-  const [showcaseStage, setShowcaseStage] = useState<ShowcaseStage>("idle");
-  const showcaseTimersRef = useRef<number[]>([]);
-
-  const clearShowcaseTimers = useCallback(() => {
-    for (const timer of showcaseTimersRef.current) {
-      window.clearTimeout(timer);
-    }
-    showcaseTimersRef.current = [];
-  }, []);
-
-  const stopShowcase = useCallback(() => {
-    clearShowcaseTimers();
-    setShowcaseStage("idle");
-  }, [clearShowcaseTimers]);
-
-  const startShowcase = useCallback(() => {
-    clearShowcaseTimers();
-    const specSnapshot = useStudioStore.getState().module_spec;
-    const script = getDemoMisconceptionScript(specSnapshot);
-
-    setShowcaseStage("baseline");
-    resetAllNodeStatuses("untested");
-    resetLabParams();
-    setExplodeFactor(0);
-    setCameraPreset(specSnapshot.scene_3d_spec.default_camera_preset || "isometric");
-
-    const t1 = window.setTimeout(() => {
-      setShowcaseStage("misconception");
-      appendTranscript({
-        speaker: "student",
-        text: script.misconceptionQuote,
-      });
-      const results = dispatchSocratesToolCalls(script.misconceptionCalls);
-      appendTranscript({
-        speaker: "socrates",
-        text: script.socratesProbe,
-        tool_badges: results.filter((r) => r.ok).map((r) => r.summary),
-      });
-    }, 1200);
-
-    const t2 = window.setTimeout(() => {
-      setShowcaseStage("cutaway");
-      setShow3DLabels(true);
-      setExplodeFactor(0.45);
-    }, 3400);
-
-    const t3 = window.setTimeout(() => {
-      setShowcaseStage("repair");
-      appendTranscript({
-        speaker: "student",
-        text: script.fixQuote,
-      });
-      const results = dispatchSocratesToolCalls(script.fixCalls);
-      appendTranscript({
-        speaker: "socrates",
-        text: script.socratesConfirm,
-        tool_badges: results.filter((r) => r.ok).map((r) => r.summary),
-      });
-      setExplodeFactor(0.1);
-    }, 5600);
-
-    const t4 = window.setTimeout(() => {
-      setShowcaseStage("completed");
-    }, 7100);
-
-    showcaseTimersRef.current = [t1, t2, t3, t4];
-  }, [
-    appendTranscript,
-    clearShowcaseTimers,
-    resetAllNodeStatuses,
-    resetLabParams,
-    setCameraPreset,
-    setExplodeFactor,
-    setShow3DLabels,
-  ]);
-
-  useEffect(() => clearShowcaseTimers, [clearShowcaseTimers]);
 
   useEffect(() => {
-    if (!showcaseAutoStart) return;
-    clearShowcaseAutoStart();
-    const timer = window.setTimeout(() => {
-      startShowcase();
-    }, 20);
-    showcaseTimersRef.current.push(timer);
-  }, [clearShowcaseAutoStart, showcaseAutoStart, startShowcase]);
-
-  useEffect(() => {
-    const isTypingTarget = (el: EventTarget | null) =>
-      el instanceof HTMLElement &&
-      (el.tagName === "INPUT" ||
-        el.tagName === "TEXTAREA" ||
-        el.tagName === "SELECT" ||
-        el.isContentEditable);
-
+    if (!sceneExpanded) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        if (reportOpen) setReportOpen(false);
-        else if (auditOpen) setAuditOpen(false);
-        else if (sceneExpanded) setSceneExpanded(false);
-        return;
-      }
-      if (event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) {
-        return;
-      }
-      const lower = event.key.toLowerCase();
-      if (lower === "f") {
-        event.preventDefault();
-        setSceneExpanded((prev) => !prev);
-      } else if (lower === "r") {
-        event.preventDefault();
-        resetCameraView();
-      } else if (lower === "e") {
-        event.preventDefault();
-        setExplodeFactor(explodeFactor > 0.05 ? 0 : 0.5);
-      } else if (lower === "g") {
-        event.preventDefault();
-        togglePinComparison();
+        setSceneExpanded(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    auditOpen,
-    explodeFactor,
-    reportOpen,
-    resetCameraView,
-    sceneExpanded,
-    setExplodeFactor,
-    togglePinComparison,
-  ]);
+  }, [sceneExpanded]);
 
   const gradeModules = useMemo(
     () => getModulesForGrade(selectedGrade),
@@ -348,7 +205,7 @@ function LabStudioView() {
               aria-label="Demo Presets"
               value={moduleSpec.module_id}
               onChange={(e) => handlePresetChange(e.target.value)}
-              className="max-w-[140px] truncate bg-transparent text-[11px] font-medium text-[#F4F4F5] focus:outline-none"
+              className="max-w-[165px] truncate bg-transparent text-[11px] font-medium text-[#F4F4F5] focus:outline-none"
             >
               {gradeModules.map((item) => (
                 <option
@@ -375,11 +232,10 @@ function LabStudioView() {
           <button
             type="button"
             onClick={() => setUploadOpen(true)}
-            title="Upload Textbook / Topic"
             className="inline-flex items-center gap-1.5 rounded-full bg-[#1B1D22] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-[#242730] hover:text-white"
           >
             <Upload className="h-3 w-3 text-zinc-400" />
-            Photo to 3D
+            Upload Textbook / Topic
           </button>
 
           <button
@@ -392,31 +248,7 @@ function LabStudioView() {
               className="h-3 w-3"
               style={{ color: guardedTheme.palette.accent_primary }}
             />
-            AI Palette
-          </button>
-
-          <button
-            type="button"
-            onClick={showcaseStage === "idle" ? startShowcase : stopShowcase}
-            title="Run choreographed 4-step live showcase (Prediction -> Red Contradiction -> 3D Explode -> Green Proof)"
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-              showcaseStage !== "idle"
-                ? "bg-[#0266FF] text-white"
-                : "bg-[#0266FF]/15 text-[#60A5FA] hover:bg-[#0266FF]/25"
-            }`}
-          >
-            <Play className="h-2.5 w-2.5 fill-current" />
-            Showcase
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setReportOpen(true)}
-            title="Export Concept Mastery Proof Report"
-            className="inline-flex items-center gap-1 rounded-full bg-[#1B1D22] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-[#242730] hover:text-white"
-          >
-            <FileCheck2 className="h-3 w-3 text-emerald-400" />
-            Report
+            Remix AI Palette
           </button>
 
           <button
@@ -504,12 +336,6 @@ function LabStudioView() {
         </aside>
       )}
 
-      <LiveShowcaseBar
-        stage={showcaseStage}
-        onStop={stopShowcase}
-        onOpenReport={() => setReportOpen(true)}
-      />
-
       {/* Hero-3D 3-Pane Studio Workspace: Fixed compact rails + Fluid Center 3D Hero */}
       <main className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 lg:flex-row lg:overflow-hidden">
         <section className="min-w-0 w-full shrink-0 lg:min-h-0 lg:w-[235px] xl:w-[255px]">
@@ -582,10 +408,6 @@ function LabStudioView() {
         open={uploadOpen}
         onClose={() => setUploadOpen(false)}
       />
-      <MasteryReportModal
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-      />
     </div>
   );
 }
@@ -614,23 +436,16 @@ export default function HomePage() {
       active_screen: persisted.selected_grade ? "dashboard" : "grade_select",
     });
 
-    if (persisted.access_token === "judge_demo_session") {
-      return;
-    }
-
-    const hydrationEpoch = useStudioStore.getState().session_epoch;
     let active = true;
     void fetchCurrentSession(persisted.access_token)
       .then((verified) => {
         if (!active) return;
-        if (useStudioStore.getState().session_epoch !== hydrationEpoch) return;
         if (!verified) {
           persistAuthSession(null);
           useStudioStore.setState({
             auth_token: null,
             auth_user: null,
             auth_progress: {},
-            selected_grade: null,
             active_screen: "auth",
           });
           return;
@@ -663,25 +478,13 @@ export default function HomePage() {
     let unsubscribeFirebase: (() => void) | null = null;
     let lastSyncedUid: string | null = null;
 
-    void fetchAuthConfig().then(async (cfg) => {
+    void fetchAuthConfig().then((cfg) => {
       if (!active || !cfg.firebase_enabled) return;
       const fbAuth = getFirebaseAuthInstance(cfg.firebase_config);
       if (!fbAuth) return;
 
-      if (hasPendingFirebaseSignOut()) {
-        await signOutFirebaseIfActive();
-        markPendingFirebaseSignOut(false);
-        if (!active) return;
-      }
-
       unsubscribeFirebase = subscribeFirebaseAuthState(fbAuth, async (fbUser) => {
         if (!active) return;
-        if (hasPendingFirebaseSignOut()) {
-          await signOutFirebaseIfActive();
-          markPendingFirebaseSignOut(false);
-          return;
-        }
-
         const currentStore = useStudioStore.getState();
 
         if (!fbUser) {
@@ -692,15 +495,13 @@ export default function HomePage() {
               currentStore.auth_user.provider === "google")
           ) {
             persistAuthSession(null);
-            useStudioStore.setState((s) => ({
-              session_epoch: s.session_epoch + 1,
+            useStudioStore.setState({
               auth_token: null,
               auth_user: null,
               auth_progress: {},
-              selected_grade: null,
               realtime_auth_connected: false,
               active_screen: "auth",
-            }));
+            });
           }
           return;
         }
@@ -710,34 +511,20 @@ export default function HomePage() {
         }
         lastSyncedUid = fbUser.uid;
 
-        const syncEpoch = currentStore.session_epoch;
         try {
           const idToken = await fbUser.getIdToken();
           const session = await syncFirebaseTokenWithBackend(idToken);
-          if (!active) return;
-          if (
-            useStudioStore.getState().session_epoch !== syncEpoch ||
-            hasPendingFirebaseSignOut()
-          ) {
-            return;
+          if (active) {
+            currentStore.signInWithSession(session);
           }
-          useStudioStore.getState().signInWithSession(session);
         } catch {
-          if (
-            !active ||
-            useStudioStore.getState().session_epoch !== syncEpoch ||
-            hasPendingFirebaseSignOut()
-          ) {
-            return;
-          }
           // Graceful client-state session fallback if backend is restarting
-          const latestStore = useStudioStore.getState();
           const fallbackEmail = fbUser.email ?? `${fbUser.uid}@firebase.user`;
           const isGoogle = fbUser.providerData.some(
             (p) => p.providerId === "google.com",
           );
-          if (!latestStore.auth_user) {
-            latestStore.signInWithSession({
+          if (active && !currentStore.auth_user) {
+            currentStore.signInWithSession({
               access_token: "",
               user: {
                 id: fbUser.uid,
@@ -746,8 +533,8 @@ export default function HomePage() {
                 avatar_url: fbUser.photoURL,
                 provider: isGoogle ? "google" : "firebase",
               },
-              selected_grade: latestStore.selected_grade,
-              progress: latestStore.auth_progress,
+              selected_grade: currentStore.selected_grade,
+              progress: currentStore.auth_progress,
             });
           }
         }
@@ -762,7 +549,7 @@ export default function HomePage() {
 
   // Subscribe to real-time SSE + multi-tab auth sync stream whenever authenticated
   useEffect(() => {
-    if (!authToken || authToken === "judge_demo_session") {
+    if (!authToken) {
       setRealtimeAuthConnected(false);
       return;
     }

@@ -1,11 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import {
   ENV_FIREBASE_CONFIG,
   getFirebaseAuthInstance,
-  markPendingFirebaseSignOut,
   registerWithFirebaseEmailPassword,
   sendFirebasePasswordReset,
   signInWithFirebaseEmailPassword,
@@ -217,7 +216,6 @@ export function GoogleAuthScreen() {
   const handleGoogleContinue = async () => {
     setAuthError(null);
     setInfoNotice(null);
-    markPendingFirebaseSignOut(false);
 
     if (firebaseConfig) {
       const fbAuth = getFirebaseAuthInstance(firebaseConfig);
@@ -293,24 +291,6 @@ export function GoogleAuthScreen() {
     }
   };
 
-  const handleInstantDemo = () => {
-    setAuthError(null);
-    setInfoNotice(null);
-    markPendingFirebaseSignOut(false);
-    signInWithSession({
-      access_token: "judge_demo_session",
-      user: {
-        id: "judge_demo_user",
-        name: "Judge Preview",
-        email: "judge@socrates.studio",
-        avatar_url: null,
-        provider: "credentials",
-      },
-      selected_grade: null,
-      progress: {},
-    });
-  };
-
   const handlePasswordReset = async () => {
     if (!firebaseConfig) return;
     const cleaned = identifier.trim();
@@ -342,7 +322,6 @@ export function GoogleAuthScreen() {
 
     setAuthError(null);
     setInfoNotice(null);
-    markPendingFirebaseSignOut(false);
     setBusy(true);
 
     try {
@@ -675,19 +654,6 @@ export function GoogleAuthScreen() {
               {step === "register" ? "Sign in" : "Register"}
             </button>
           </p>
-
-          {/* Zero-Friction Instant Hackathon Judge Entry (goes cleanly to Grade 10/11/12 selection) */}
-          <div className="mt-4 border-t border-[#F3F4F6] pt-3.5 text-center">
-            <button
-              type="button"
-              onClick={handleInstantDemo}
-              disabled={busy}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2 text-[12px] font-medium text-[#374151] transition-colors hover:border-[#D1D5DB] hover:bg-[#F3F4F6] hover:text-[#090B17] disabled:opacity-60"
-            >
-              <span>Instant Judge Demo (Skip Sign-In)</span>
-              <ArrowRight className="h-3.5 w-3.5 text-[#6B7280]" />
-            </button>
-          </div>
         </main>
 
         <div className="h-5" aria-hidden="true" />
